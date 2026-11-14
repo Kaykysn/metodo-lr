@@ -138,6 +138,8 @@ export type Effort =
 export interface PrescribedExercise {
   id: string;
   exerciseId: string;
+  exerciseName?: string;
+  exerciseSource?: "lr" | "wger" | "custom";
   dose: Dose;
   resistance: Resistance;
   effort: Effort;

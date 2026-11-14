@@ -77,7 +77,7 @@ const nextConfig = (phase) => ({
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-              "media-src 'self'",
+              "media-src 'self' blob: https://wger.de https://*.supabase.co",
               "frame-ancestors 'self'",
               "base-uri 'self'",
               "form-action 'self'",

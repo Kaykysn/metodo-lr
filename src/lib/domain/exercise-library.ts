@@ -11,7 +11,8 @@ export type MovementPattern =
   | "equilíbrio e marcha"
   | "aeróbio"
   | "potência"
-  | "pilates";
+  | "pilates"
+  | "não classificado";
 
 export type Modality = "musculação" | "peso corporal" | "elástico" | "pilates" | "aeróbio" | "funcional";
 
@@ -46,6 +47,7 @@ export interface ExerciseCard {
   difficulty?: Difficulty;
   regions: string[];
   detail: ExerciseDetail | null;
+  source?: "lr" | "wger" | "custom";
 }
 
 const RT_NOTE =
