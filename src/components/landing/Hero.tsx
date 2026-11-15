@@ -1,101 +1,104 @@
 import React from "react";
 import Link from "next/link";
+import { Play, ShieldCheck } from "lucide-react";
 import HeroShowcase from "./HeroShowcase";
 import HeroBackdrop from "./HeroBackdrop";
+
+const BENEFITS = [
+  "Avaliação física individualizada",
+  "Identificação anatômica",
+  "Planejamento de treinamento",
+  "Acompanhamento da evolução",
+];
 
 export default function Hero() {
   return (
     <section
       id="demonstracao"
       aria-labelledby="hero-titulo"
-      className="relative isolate scroll-mt-16 overflow-hidden bg-[rgb(var(--hero-bg))] text-[rgb(var(--hero-text))]"
+      className="hero relative isolate flex min-h-[calc(100svh-var(--header-h))] flex-col justify-center overflow-hidden bg-[rgb(var(--hero-bg))] text-[rgb(var(--hero-text))]"
     >
       <HeroBackdrop />
 
-      <div
-        aria-hidden="true"
-        data-decorative
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-40 bg-gradient-to-b from-transparent to-[rgb(var(--bg-page))] sm:h-56"
-      />
+      <div className="hero-visual-layer pointer-events-none absolute inset-0 z-0 lg:left-[48%] lg:right-0 lg:pointer-events-auto">
+        <div className="hero-visual-inner absolute inset-0">
+          <HeroShowcase />
+        </div>
 
-      <div className="relative mx-auto grid max-w-[1240px] items-center gap-8 px-4 pb-12 pt-10 sm:px-6 sm:pt-12 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-4 lg:px-8 lg:pb-16 lg:pt-12">
-        <div className="min-w-0">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[rgb(var(--hero-jade))] backdrop-blur-md">
+        <div
+          aria-hidden="true"
+          data-decorative
+          className="hero-xray-ember-mobile pointer-events-none absolute inset-0"
+        />
+
+        <div
+          aria-hidden="true"
+          data-decorative
+          className="hero-visual-scrim pointer-events-none absolute inset-0 z-20 lg:hidden"
+        />
+
+        <p className="pointer-events-none absolute inset-x-0 bottom-3 z-30 hidden justify-center text-[11px] font-medium text-[rgb(var(--hero-muted))] lg:flex">
+          Explore a anatomia. Mova o cursor para revelar.
+        </p>
+      </div>
+
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-20 pt-10 sm:px-6 sm:pb-24 lg:grid lg:grid-cols-12 lg:px-8 lg:pb-24 lg:pt-16">
+        <div className="hero-copy w-full lg:col-span-6 lg:max-w-[36rem]">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[rgb(var(--hero-jade))] backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--hero-jade))]" aria-hidden="true" />
             Biomecânica aplicada
           </p>
 
           <h1
             id="hero-titulo"
-            className="text-[clamp(2.35rem,4vw+0.6rem,4.125rem)] font-extrabold leading-[1.04] tracking-[-0.03em]"
+            className="mt-4 text-balance text-[clamp(2.35rem,4vw,3.4rem)] font-extrabold leading-[1.05] tracking-[-0.02em]"
           >
-            <span className="block text-[rgb(var(--hero-text))]">Entenda o corpo.</span>
+            <span className="block">Entenda o corpo.</span>
             <span className="block text-[rgb(var(--hero-jade-pale))]">Evolua com precisão.</span>
           </h1>
 
-          <p className="mt-5 max-w-[36rem] text-base leading-relaxed text-[rgb(var(--hero-muted))] sm:text-lg">
+          <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-[rgb(var(--hero-muted))] sm:text-[19px]">
             Avalie, planeje e acompanhe cada etapa do desenvolvimento físico dos seus alunos.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-[rgb(var(--hero-muted))] sm:text-sm">
-            <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--hero-jade))]" aria-hidden="true" />
-              Avaliação física individualizada
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--hero-jade))]" aria-hidden="true" />
-              Identificação anatômica
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--hero-jade))]" aria-hidden="true" />
-              Planejamento de treinamento
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--hero-jade))]" aria-hidden="true" />
-              Acompanhamento da evolução
-            </span>
-          </div>
-
-          <div className="mt-7 flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-8">
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/solicitar-acesso"
-                className="inline-flex min-h-[50px] items-center justify-center rounded-control bg-cta px-6 text-base font-semibold text-cta-text transition-colors duration-200 hover:bg-cta-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          <ul className="mt-6 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+            {BENEFITS.map((benefit) => (
+              <li
+                key={benefit}
+                className="flex items-start gap-2.5 text-[15px] leading-snug text-[rgb(var(--hero-muted))]"
               >
-                Solicitar acesso
-              </Link>
-              <Link
-                href="/app"
-                className="glass-tile glass-tile-hero inline-flex min-h-[50px] items-center justify-center px-6 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                Ver demonstração
-              </Link>
-            </div>
-            <div className="text-sm leading-relaxed text-[rgb(var(--hero-muted))]">
-              <p>Para profissionais e estudantes de Educação Física</p>
-              <p>Acesso após aprovação; os 30 dias começam no primeiro acesso.</p>
-            </div>
-          </div>
-        </div>
+                <span
+                  className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[rgb(var(--hero-jade))]"
+                  aria-hidden="true"
+                />
+                <span>{benefit}</span>
+              </li>
+            ))}
+          </ul>
 
-        <div className="relative mx-auto w-full min-w-0 max-w-[680px] lg:mx-0 lg:max-w-none lg:justify-self-end">
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[rgb(var(--hero-muted))] sm:text-xs">
-            <p className="inline-flex items-center gap-2 font-medium">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[rgb(var(--hero-jade))] opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[rgb(var(--hero-jade))]" />
-              </span>
-              <span className="hidden sm:inline">Explore a anatomia. Mova o cursor para revelar.</span>
-              <span className="sm:hidden">A anatomia é revelada conforme você rola.</span>
-            </p>
-            <span className="hidden text-[10px] uppercase tracking-[0.14em] text-[rgb(var(--hero-muted))]/70 sm:inline">
-              Raio-X interativo
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-nowrap">
+            <Link
+              href="/solicitar-acesso"
+              className="hero-cta-primary inline-flex h-[52px] shrink-0 items-center justify-center whitespace-nowrap rounded-control px-7 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Solicitar acesso
+            </Link>
+            <Link
+              href="/app"
+              className="hero-cta-ghost inline-flex h-[52px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-7 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Ver demonstração
+            </Link>
+          </div>
+
+          <p className="mt-4 flex max-w-[60ch] items-start gap-2 text-[13px] leading-relaxed text-[rgb(var(--hero-muted))]/75 sm:text-sm">
+            <ShieldCheck className="mt-[2px] h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Para profissionais e estudantes de Educação Física. Acesso após aprovação; os 30 dias
+              começam no primeiro acesso.
             </span>
-          </div>
-
-          <div className="hero-visual-enter">
-            <HeroShowcase />
-          </div>
+          </p>
         </div>
       </div>
     </section>

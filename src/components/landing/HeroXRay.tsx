@@ -508,8 +508,15 @@ export default function HeroXRay({
       >
         <div className="hero-xray-aura pointer-events-none absolute inset-0 z-0" aria-hidden="true" data-decorative />
 
+        <div
+          className="hero-xray-ember hero-xray-ember-pulse pointer-events-none absolute inset-0 z-[1]"
+          aria-hidden="true"
+          data-decorative
+        />
+
         <div className={clsx("hero-xray-stage absolute inset-0 z-10", isBreathingActive && "hero-xray-breathing")}>
-          <div className="hero-xray-figure absolute inset-0">
+          <div className="hero-xray-figure-clip">
+            <div className="hero-xray-figure absolute inset-0">
             <picture className="absolute inset-0 z-10 block">
               {baseWebp && <source type="image/webp" srcSet={baseWebp} />}
               <img
@@ -540,6 +547,15 @@ export default function HeroXRay({
                 />
               </picture>
             </div>
+            </div>
+          </div>
+
+          <div className="hero-xray-dissolve" aria-hidden="true" data-decorative>
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
           </div>
 
           <div className="hero-xray-glow absolute inset-0 z-30" aria-hidden="true" data-decorative />

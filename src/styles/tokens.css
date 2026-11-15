@@ -80,6 +80,13 @@
   --hero-glass-alpha: 0.1;
   --hero-glass-solid: 16 36 60;
 
+  --header-h: 4rem;
+  --hero-blur-max: 32px;
+  --hero-fade-start: 88%;
+  --hero-dissolve-height: 36%;
+  --hero-ring-glow: 0.18;
+  --hero-visual-opacity: 0.42;
+
   --surface-reading: 230 239 240;
 
   --particle-1: 14 102 96;
