@@ -7,8 +7,20 @@ export interface AnatomyAsset {
 }
 
 export const ANATOMY_ASSETS: Record<"anterior" | "posterior", AnatomyAsset | null> = {
-  anterior: null,
-  posterior: null,
+  anterior: {
+    src: "/images/anatomia-anterior.png",
+    width: 560,
+    height: 1024,
+    credit: "Ilustração anatômica muscular - Método LR",
+    reviewedBy: "Leandro Rangel",
+  },
+  posterior: {
+    src: "/images/anatomia-posterior.png",
+    width: 560,
+    height: 1024,
+    credit: "Ilustração anatômica muscular - Método LR",
+    reviewedBy: "Leandro Rangel",
+  },
 };
 
-export const ANATOMY_VIEWBOX = { w: 400, h: 1000 };
+export const ANATOMY_VIEWBOX = { w: 560, h: 1024 };
