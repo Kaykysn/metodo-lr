@@ -21,6 +21,7 @@ const PROTECTED_ROUTES = [
 
 const ADMIN_ROUTES = [
   "/admin",
+  "/test-email",
 ];
 
 function isPublicRoute(pathname: string): boolean {
