@@ -825,6 +825,9 @@
   .hero-model .hero-xray-canvas {
     --lens-r: 16cqw;
   }
+  .hero-xray-hint {
+    display: none;
+  }
 }
 
 .hero-model-scrim {
