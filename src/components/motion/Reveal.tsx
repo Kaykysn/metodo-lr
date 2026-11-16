@@ -11,7 +11,7 @@ interface RevealProps {
   delayMs?: number;
   durationMs?: number;
   className?: string;
-  as?: keyof JSX.IntrinsicElements;
+  as?: keyof React.JSX.IntrinsicElements;
 }
 
 const HIDDEN: Record<NonNullable<RevealProps["variant"]>, React.CSSProperties> = {
