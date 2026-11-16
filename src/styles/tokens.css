@@ -80,12 +80,21 @@
   --hero-glass-alpha: 0.1;
   --hero-glass-solid: 16 36 60;
 
-  --header-h: 4rem;
-  --hero-blur-max: 32px;
-  --hero-fade-start: 88%;
-  --hero-dissolve-height: 36%;
+  --header-h: 2rem;
+  --hero-blur: 18px;
+  --hero-fade-start: 72%;
+  --hero-visual-opacity: 0.45;
   --hero-ring-glow: 0.18;
-  --hero-visual-opacity: 0.42;
+  --hero-min-h: clamp(600px, calc(100svh - var(--header-h)), 820px);
+  --hero-pad-y: clamp(64px, 8vh, 96px);
+  --hero-fade-height: 150px;
+  --hero-video-overlay: 0.55;
+  --hero-wave-opacity-back: 0.26;
+  --hero-wave-opacity-front: 0.1;
+  --hero-wave-blur: 2px;
+  --hero-wave-duration: 34s;
+  --hero-scroll-cue-opacity: 0.6;
+  --hero-next-bg: 238 244 245;
 
   --surface-reading: 230 239 240;
 
@@ -100,6 +109,11 @@
 }
 
 .dark {
+  --hero-next-bg: 2 18 38;
+}
+
+.dark,
+[data-theme="dark"] {
   --bg-page: 2 18 38;
   --surface-primary: 10 26 46;
   --surface-secondary: 16 36 60;

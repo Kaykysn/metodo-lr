@@ -1,8 +1,11 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Play, ShieldCheck } from "lucide-react";
+import { ChevronDown, Play, ShieldCheck, X } from "lucide-react";
 import HeroShowcase from "./HeroShowcase";
 import HeroBackdrop from "./HeroBackdrop";
+import HeroSocialProof from "./HeroSocialProof";
 
 const BENEFITS = [
   "Avaliação física individualizada",
@@ -12,39 +15,78 @@ const BENEFITS = [
 ];
 
 export default function Hero() {
+  const [demoOpen, setDemoOpen] = useState(false);
+  const demoBtn = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!demoOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const trigger = demoBtn.current;
+    const node = dialog.current;
+    const focusables = () =>
+      Array.from(
+        node?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((el) => el.offsetParent !== null);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setDemoOpen(false);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.setTimeout(() => focusables()[0]?.focus(), 0);
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      (previouslyFocused ?? trigger)?.focus();
+    };
+  }, [demoOpen]);
+
   return (
     <section
       id="demonstracao"
       aria-labelledby="hero-titulo"
-      className="hero relative isolate flex min-h-[calc(100svh-var(--header-h))] flex-col justify-center overflow-hidden bg-[rgb(var(--hero-bg))] text-[rgb(var(--hero-text))]"
+      data-theme="dark"
+      className="hero hero-shell relative isolate flex flex-col overflow-hidden bg-[rgb(var(--hero-bg))] text-[rgb(var(--hero-text))]"
     >
       <HeroBackdrop />
 
-      <div className="hero-visual-layer pointer-events-none absolute inset-0 z-0 lg:left-[48%] lg:right-0 lg:pointer-events-auto">
-        <div className="hero-visual-inner absolute inset-0">
-          <HeroShowcase />
-        </div>
-
-        <div
-          aria-hidden="true"
-          data-decorative
-          className="hero-xray-ember-mobile pointer-events-none absolute inset-0"
-        />
-
-        <div
-          aria-hidden="true"
-          data-decorative
-          className="hero-visual-scrim pointer-events-none absolute inset-0 z-20 lg:hidden"
-        />
-
-        <p className="pointer-events-none absolute inset-x-0 bottom-3 z-30 hidden justify-center text-[11px] font-medium text-[rgb(var(--hero-muted))] lg:flex">
-          Explore a anatomia. Mova o cursor para revelar.
+      <div className="hero-model">
+        <HeroShowcase />
+        <p className="hero-xray-hint">
+          <span className="hero-hint-pointer">Explore a anatomia. Mova o cursor para revelar.</span>
+          <span className="hero-hint-touch">Toque para revelar.</span>
         </p>
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-20 pt-10 sm:px-6 sm:pb-24 lg:grid lg:grid-cols-12 lg:px-8 lg:pb-24 lg:pt-16">
-        <div className="hero-copy w-full lg:col-span-6 lg:max-w-[36rem]">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[rgb(var(--hero-jade))] backdrop-blur-md">
+      <div aria-hidden="true" data-decorative className="hero-model-scrim lg:hidden" />
+
+      <div aria-hidden="true" data-decorative className="hero-section-fade" />
+
+      <div className="hero-inner relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-4 sm:px-6 lg:px-8">
+        <div className="hero-copy w-full py-12 sm:py-16 lg:max-w-[36rem] lg:py-20">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[rgb(var(--hero-jade))] backdrop-blur-md mt-4 -mb-4">
             <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--hero-jade))]" aria-hidden="true" />
             Biomecânica aplicada
           </p>
@@ -79,17 +121,21 @@ export default function Hero() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-nowrap">
             <Link
               href="/solicitar-acesso"
-              className="hero-cta-primary inline-flex h-[52px] shrink-0 items-center justify-center whitespace-nowrap rounded-control px-7 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="hero-cta-primary inline-flex h-[52px] shrink-0 items-center justify-center whitespace-nowrap rounded-control px-7 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5"
             >
               Solicitar acesso
             </Link>
-            <Link
-              href="/app"
-              className="hero-cta-ghost inline-flex h-[52px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-7 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            <button
+              ref={demoBtn}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={demoOpen}
+              onClick={() => setDemoOpen(true)}
+              className="hero-cta-ghost inline-flex h-[52px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-7 text-base font-semibold transition-all duration-200 hover:-translate-y-0.5"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
               Ver demonstração
-            </Link>
+            </button>
           </div>
 
           <p className="mt-4 flex max-w-[60ch] items-start gap-2 text-[13px] leading-relaxed text-[rgb(var(--hero-muted))]/75 sm:text-sm">
@@ -99,8 +145,72 @@ export default function Hero() {
               começam no primeiro acesso.
             </span>
           </p>
+
+          <HeroSocialProof />
         </div>
       </div>
+
+      <a href="#percurso" className="hero-scroll-cue">
+        <span>Como funciona</span>
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+      </a>
+
+      {demoOpen && (
+        <div
+          className="hero-demo-overlay fixed inset-0 z-[100] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDemoOpen(false);
+          }}
+        >
+          <div
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hero-demo-titulo"
+            className="hero-demo-dialog relative w-full max-w-3xl overflow-hidden rounded-[20px] border border-white/15 bg-[rgb(var(--hero-bg))] text-[rgb(var(--hero-text))] shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
+              <h2 id="hero-demo-titulo" className="text-lg font-semibold">
+                Demonstração
+              </h2>
+              <button
+                type="button"
+                onClick={() => setDemoOpen(false)}
+                aria-label="Fechar demonstração"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition-colors hover:bg-white/15"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="p-3 sm:p-4">
+              <video
+                className="aspect-video w-full rounded-[14px] bg-black object-cover"
+                controls
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster="/media/hero-poster.jpg"
+              >
+                <source src="/media/hero-studio.mp4" type="video/mp4" />
+              </video>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[rgb(var(--hero-muted))]">
+                  Avaliação, planejamento e acompanhamento no mesmo fluxo.
+                </p>
+                <Link
+                  href="/app"
+                  className="hero-cta-ghost inline-flex min-h-[44px] items-center justify-center rounded-control px-4 text-sm font-semibold"
+                >
+                  Abrir demonstração completa
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
