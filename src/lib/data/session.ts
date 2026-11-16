@@ -36,6 +36,13 @@ function toAccessProfile(r: any): UserAccessProfile {
   } as UserAccessProfile;
 }
 
+async function hasPaidPeriod(db: SupabaseClient, userId: string): Promise<boolean> {
+  const { data } = await db.from("subscriptions").select("billing_status, paid_through").eq("user_id", userId).maybeSingle();
+  if (!data || data.billing_status === "none" || !data.paid_through) return false;
+  const end = Date.parse(data.paid_through);
+  return Number.isFinite(end) && end > Date.now();
+}
+
 export async function loadSession(db: SupabaseClient): Promise<SessionState> {
   const { data: auth, error: authErr } = await db.auth.getUser();
   if (authErr || !auth.user) return { status: "signed_out" };
@@ -71,5 +78,6 @@ export async function loadSession(db: SupabaseClient): Promise<SessionState> {
   const entitlement = evaluateAccessEntitlement(toAccessProfile(profile));
   if (entitlement.isActive) return { status: "active", actor, entitlement, account };
   const reason = entitlement.isPending ? "pending" : entitlement.isPaused ? "paused" : entitlement.isRevoked ? "revoked" : "expired";
+  if (reason === "expired" && (await hasPaidPeriod(db, profile.id))) return { status: "active", actor, entitlement, account };
   return { status: "blocked", reason, actor, entitlement, account };
 }

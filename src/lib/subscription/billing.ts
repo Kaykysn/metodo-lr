@@ -1,14 +1,20 @@
-import { getPlan, type PlanId } from "./catalog";
-
-export const BILLING_ENABLED = false as const;
+export const BILLING_ENABLED: boolean = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
 
 export const BILLING_UNAVAILABLE_MESSAGE = "As assinaturas estarão disponíveis em breve. Nenhuma cobrança foi feita.";
 
-export type CheckoutResult = { status: "unavailable"; message: string; planId: PlanId };
+export function firstChargeDate(trialEndsAt: string | null, nowMs: number): Date {
+  const end = trialEndsAt ? Date.parse(trialEndsAt) : NaN;
+  return Number.isFinite(end) && end > nowMs ? new Date(end) : new Date(nowMs);
+}
 
-export async function requestCheckout(planId: PlanId): Promise<CheckoutResult> {
-  getPlan(planId);
-  return { status: "unavailable", message: BILLING_UNAVAILABLE_MESSAGE, planId };
+export function isAsaasCheckoutUrl(v: unknown): v is string {
+  if (typeof v !== "string") return false;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && (u.hostname === "asaas.com" || u.hostname.endsWith(".asaas.com"));
+  } catch {
+    return false;
+  }
 }
 
 export interface SupportConfig {
