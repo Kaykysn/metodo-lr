@@ -43,7 +43,7 @@ export default function ScrollEffects() {
 
     const start = async () => {
       const hasMarkers = document.querySelector(
-        "[data-scroll-reveal],[data-scroll-stagger],[data-scroll-line],[data-scroll-parallax]"
+        "[data-scroll-reveal],[data-scroll-stagger],[data-scroll-line],[data-scroll-parallax],[data-scroll-sheet]"
       );
       if (!hasMarkers) return;
 
@@ -129,6 +129,27 @@ export default function ScrollEffects() {
               once: true,
             },
           });
+        });
+
+        const sheetInset = window.matchMedia("(min-width: 768px)").matches ? 4 : 2.5;
+        document.querySelectorAll<HTMLElement>("[data-scroll-sheet]").forEach((sheet) => {
+          const r = getComputedStyle(sheet).getPropertyValue("--sheet-radius").trim() || "40px";
+          const shape = (inset: number) => `inset(0% ${inset}% 0% ${inset}% round ${r} ${r} 0px 0px)`;
+          gsap.fromTo(
+            sheet,
+            { clipPath: shape(sheetInset) },
+            {
+              clipPath: shape(0),
+              ease: "none",
+              scrollTrigger: {
+                trigger: sheet,
+                start: "top bottom",
+                end: "top 30%",
+                scrub: 0.6,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
         });
 
         if (window.matchMedia("(min-width: 1024px)").matches) {

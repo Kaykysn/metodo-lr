@@ -7,6 +7,8 @@ import { DEMO_ACTORS } from "@/lib/data/seed";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { SupabaseRepository } from "@/lib/data/supabase-repository";
 import { loadSession, type SessionState } from "@/lib/data/session";
+import { clearAllTabDrafts } from "@/lib/tab-drafts";
+import { reactToAuthEvent } from "@/lib/auth/session-events";
 import { DemoSubscriptionStore, SupabaseSubscriptionStore, type SubscriptionSnapshot, type SubscriptionStore } from "@/lib/subscription/store";
 import { resolveCommercialAccess, type AdminStatus, type CommercialAccess, type PlanIntent, type SubscriptionRecord, type TrialWindow } from "@/lib/subscription/entitlements";
 import { commercialInputsFor, isDemoScenario, type DemoScenario } from "@/lib/subscription/simulation";
@@ -40,6 +42,14 @@ interface DataContextValue {
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
+
+function sameSession(a: SessionState, b: SessionState) {
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
 const ACTOR_KEY = "lr_demo_actor";
 const SCENARIO_KEY = "lr_demo_commercial";
 const NOBODY: Actor = { id: "anon", name: "Visitante", role: "student" };
@@ -79,14 +89,21 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!db) return;
     let alive = true;
+    let userId: string | null | undefined;
     const refresh = () =>
       loadSession(db)
-        .then((s) => alive && setSession(s))
+        .then((s) => alive && setSession((prev) => (sameSession(prev, s) ? prev : s)))
         .catch((e: Error) => alive && setSession({ status: "error", message: e.message }));
     refresh();
-    const { data } = db.auth.onAuthStateChange(() => {
-      refresh();
-      setRevision((r) => r + 1);
+    const { data } = db.auth.onAuthStateChange((event, s) => {
+      const next = s?.user?.id ?? null;
+      const reaction = reactToAuthEvent(event, userId, next);
+      userId = next;
+      if (reaction === "ignore") return;
+      window.setTimeout(() => {
+        refresh();
+        if (reaction === "reload") setRevision((r) => r + 1);
+      }, 0);
     });
     return () => {
       alive = false;
@@ -127,6 +144,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    clearAllTabDrafts();
     if (db) await db.auth.signOut();
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/login";
