@@ -4,7 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { useData } from "@/components/providers/DataProvider";
-import { COMPARE_ROWS, FEATURE_LABEL, PLANS, formatPrice, getPlan, priceDifference, recommendPlan, type CatalogPlan, type PlanId } from "@/lib/subscription/catalog";
+import { COMPARE_ROWS, FEATURE_LABEL, PLANS, formatPrice, getPlan, isPlanId, priceDifference, recommendPlan, type CatalogPlan, type PlanId } from "@/lib/subscription/catalog";
 import { BILLING_ENABLED, BILLING_UNAVAILABLE_MESSAGE, firstChargeDate } from "@/lib/subscription/billing";
 import { startCheckout } from "@/lib/subscription/checkout";
 import { formatSaoPauloDate } from "@/lib/access-policy";
@@ -21,7 +21,10 @@ export default function PlanosView({ prioritySupportReady, contactEmail }: Plano
   const [selected, setSelected] = useState<PlanId | null>(null);
   const [returned, setReturned] = useState<"cancelada" | "expirada" | null>(null);
   useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get("assinatura");
+    const q = new URLSearchParams(window.location.search);
+    const plano = q.get("plano");
+    if (isPlanId(plano)) setSelected(plano);
+    const v = q.get("assinatura");
     if (v === "cancelada" || v === "expirada") {
       setReturned(v);
       window.history.replaceState(null, "", window.location.pathname);

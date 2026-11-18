@@ -15,7 +15,7 @@ export type SessionState =
   | { status: "loading" }
   | { status: "signed_out" }
   | { status: "error"; message: string }
-  | { status: "blocked"; reason: "pending" | "paused" | "expired" | "revoked" | "no_profile" | "unknown_role"; actor?: Actor; entitlement?: TrialTimeRemaining; account?: AccountInfo }
+  | { status: "blocked"; reason: "pending" | "not_activated" | "paused" | "expired" | "revoked" | "no_profile" | "unknown_role"; actor?: Actor; entitlement?: TrialTimeRemaining; account?: AccountInfo }
   | { status: "active"; actor: Actor; entitlement: TrialTimeRemaining | null; account?: AccountInfo };
 
 const ROLES: Role[] = ["teacher", "pe_student", "practitioner", "admin", "student", "postgraduate", "physiotherapist"];
@@ -50,6 +50,10 @@ export async function loadSession(db: SupabaseClient): Promise<SessionState> {
   let { data: profile, error } = await db.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
   if (error) return { status: "error", message: error.message };
   if (!profile) return { status: "blocked", reason: "no_profile" };
+
+  if (profile.status === "active" && !profile.activated_at) {
+    return { status: "blocked", reason: "not_activated" };
+  }
 
   if (profile.status === "active" && !profile.trial_started_at && profile.role !== "admin") {
     const { data, error: rpcErr } = await db.rpc("activate_my_trial");

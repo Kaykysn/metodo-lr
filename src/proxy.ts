@@ -154,6 +154,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
+  if (user && (pathname === "/app" || pathname.startsWith("/app/"))) {
+    const { data: p } = await supabase.from("profiles").select("status, activated_at").eq("id", user.id).maybeSingle();
+    if (p && p.status === "active" && !p.activated_at) {
+      return NextResponse.redirect(new URL("/aguardando-aprovacao", request.url));
+    }
+  }
+
   if (user && isAdminRoute(pathname)) {
     const { data: profile } = await supabase
       .from("profiles")
