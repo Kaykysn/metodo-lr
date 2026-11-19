@@ -6,16 +6,10 @@ import { PERF_BOOT_SCRIPT } from "@/lib/perf";
 import AmbientBackground from "@/components/effects/AmbientBackground";
 import ParticleField from "@/components/effects/ParticleField";
 import ScrollEffects from "@/components/motion/ScrollEffects";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
 
-const manrope = localFont({
-  src: [
-    { path: "../fonts/manrope-latin-wght-normal.woff2", weight: "200 800", style: "normal" },
-    { path: "../fonts/manrope-latin-ext-wght-normal.woff2", weight: "200 800", style: "normal" },
-  ],
-  variable: "--font-sans",
-  display: "swap",
-  fallback: ["system-ui", "Segoe UI", "Roboto", "Arial", "sans-serif"],
-});
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 function siteOrigin(): URL {
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -58,7 +52,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning className={manrope.variable}>
+    <html lang="pt-BR" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
       </head>
