@@ -47,6 +47,8 @@ export default config;
 const nextConfig = (phase) => ({
   reactStrictMode: true,
 
+  agentRules: false,
+
   images: {
     qualities: [75, 90],
   },
