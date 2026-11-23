@@ -11,7 +11,7 @@ export function normalizeCode(raw: string): string | null {
 
 export function safeNext(raw: string | null): string | null {
   if (!raw || raw.length > 200 || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return null;
-  if (/^\/(app|conta|admin)(\/[A-Za-z0-9/_-]*)?$/.test(raw)) return raw;
+  if (/^\/(app|conta|admin|aluno)(\/[A-Za-z0-9/_-]*)?$/.test(raw)) return raw;
   return /^\/planos(\?plano=(essencial|evolucao|completo))?$/.test(raw) ? raw : null;
 }
 

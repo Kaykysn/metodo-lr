@@ -43,7 +43,7 @@ export default function ScrollEffects() {
 
     const start = async () => {
       const hasMarkers = document.querySelector(
-        "[data-scroll-reveal],[data-scroll-stagger],[data-scroll-line],[data-scroll-parallax],[data-scroll-sheet]"
+        "[data-scroll-reveal],[data-scroll-stagger],[data-scroll-line],[data-scroll-parallax],[data-scroll-sheet],.lr-section,.lr-access"
       );
       if (!hasMarkers) return;
 
@@ -66,11 +66,16 @@ export default function ScrollEffects() {
 
           if (!from) return;
 
+          const safeFrom =
+            window.matchMedia("(max-width: 639px)").matches && "x" in from
+              ? { opacity: 0, y: distance }
+              : from;
+
           const bounds = el.getBoundingClientRect();
           const belowFold = bounds.top > window.innerHeight * 0.9;
 
           gsap.from(el, {
-            ...from,
+            ...safeFrom,
             duration: 0.78,
             delay,
             ease: "power3.out",
@@ -150,6 +155,48 @@ export default function ScrollEffects() {
               },
             }
           );
+        });
+
+        document.querySelectorAll<HTMLElement>(".lr-section, .lr-access").forEach((section) => {
+          if (section.getBoundingClientRect().top <= window.innerHeight * 0.85) return;
+          const rule = section.querySelector<HTMLElement>(".lr-eyebrow .lr-rule");
+          const title = section.querySelector<HTMLElement>("h2.lr-display");
+          const glass = section.querySelector<HTMLElement>(".lr-fluted");
+          if (!rule && !title && !glass) return;
+
+          const timeline = gsap.timeline({
+            scrollTrigger: {
+              trigger: section,
+              start: "top 86%",
+              once: true,
+              invalidateOnRefresh: true,
+            },
+          });
+
+          if (rule) {
+            timeline.fromTo(
+              rule,
+              { scaleX: 0, transformOrigin: "left center" },
+              { scaleX: 1, duration: 0.28, ease: "power2.out", clearProps: "transform" },
+              0
+            );
+          }
+          if (title) {
+            timeline.fromTo(
+              title,
+              { y: 22, opacity: 0 },
+              { y: 0, opacity: 1, duration: 0.6, ease: "power3.out", clearProps: "transform,opacity" },
+              0.06
+            );
+          }
+          if (glass) {
+            timeline.fromTo(
+              glass,
+              { y: 20, opacity: 0 },
+              { y: 0, opacity: 1, duration: 0.6, ease: "power2.out", clearProps: "transform,opacity" },
+              0.22
+            );
+          }
         });
 
         if (window.matchMedia("(min-width: 1024px)").matches) {

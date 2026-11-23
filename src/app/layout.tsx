@@ -5,6 +5,8 @@ import { AppearanceProvider } from "@/components/providers/AppearanceProvider";
 import { PERF_BOOT_SCRIPT } from "@/lib/perf";
 import AmbientBackground from "@/components/effects/AmbientBackground";
 import ParticleField from "@/components/effects/ParticleField";
+import LayeredBackdrop from "@/components/effects/LayeredBackdrop";
+import ClickEffects from "@/components/effects/ClickEffects";
 import ScrollEffects from "@/components/motion/ScrollEffects";
 
 const manrope = localFont({
@@ -15,6 +17,16 @@ const manrope = localFont({
   variable: "--font-sans",
   display: "swap",
   fallback: ["system-ui", "Segoe UI", "Roboto", "Arial", "sans-serif"],
+});
+
+const barlow = localFont({
+  src: [
+    { path: "../fonts/barlow-condensed-extrabold.ttf", weight: "800", style: "normal" },
+    { path: "../fonts/barlow-condensed-extrabold-italic.ttf", weight: "800", style: "italic" },
+  ],
+  variable: "--font-display",
+  display: "swap",
+  fallback: ["Arial Narrow", "Impact", "sans-serif"],
 });
 
 function siteOrigin(): URL {
@@ -51,14 +63,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#EFF4F4" },
-    { media: "(prefers-color-scheme: dark)", color: "#081626" },
+    { media: "(prefers-color-scheme: light)", color: "#111111" },
+    { media: "(prefers-color-scheme: dark)", color: "#111111" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning className={manrope.variable}>
+    <html lang="pt-BR" suppressHydrationWarning className={`${manrope.variable} ${barlow.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
       </head>
@@ -66,6 +78,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppearanceProvider>
           <AmbientBackground />
           <ParticleField />
+          <LayeredBackdrop />
+          <ClickEffects />
           <ScrollEffects />
           <div className="relative z-10 flex flex-col min-h-screen">{children}</div>
         </AppearanceProvider>

@@ -26,6 +26,10 @@ export interface HeroXRayProps {
   altBase?: string;
   aspectRatio?: string;
   mobileScrollReveal?: boolean;
+  focusPoint?: { x: number; y: number } | null;
+  autoSweep?: boolean;
+  priority?: boolean;
+  skinClassName?: string;
 }
 
 export default function HeroXRay({
@@ -36,6 +40,10 @@ export default function HeroXRay({
   className = "",
   altBase = "Modelo masculino em vista frontal com destaque anatômico dos músculos e ossos",
   aspectRatio = "896 / 1114",
+  focusPoint = null,
+  autoSweep = true,
+  priority = true,
+  skinClassName = "",
 }: HeroXRayProps) {
   const { prefersReducedMotion, effectsActive } = useVisualEffects();
 
@@ -143,7 +151,7 @@ export default function HeroXRay({
       const elapsed = lastFrameRef.current ? Math.min(64, now - lastFrameRef.current) : 16.7;
       lastFrameRef.current = now;
 
-      if (state.mode === "auto") {
+      if (state.mode === "auto" && autoSweep) {
         const phase = 0.5 - 0.5 * Math.cos((now / SWEEP_PERIOD_MS) * Math.PI * 2);
         state.targetX = (SWEEP_START.x + (SWEEP_END.x - SWEEP_START.x) * phase) * box.width;
         state.targetY = (SWEEP_START.y + (SWEEP_END.y - SWEEP_START.y) * phase) * box.height;
@@ -192,7 +200,23 @@ export default function HeroXRay({
       stop();
       lastFrameRef.current = 0;
     };
-  }, [clampToViewport, measure, prefersReducedMotion, syncLensRadius, writeVars, effectsActive]);
+  }, [autoSweep, clampToViewport, measure, prefersReducedMotion, syncLensRadius, writeVars, effectsActive]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !focusPoint) return;
+    const c = coordsRef.current;
+    const rect = el.getBoundingClientRect();
+    const point = clampToViewport(focusPoint.x * rect.width, focusPoint.y * rect.height);
+    c.mode = "fixed";
+    c.targetX = point.x;
+    c.targetY = point.y;
+    if (prefersReducedMotion) {
+      c.x = point.x;
+      c.y = point.y;
+      writeVars(point.x, point.y);
+    }
+  }, [clampToViewport, focusPoint, prefersReducedMotion, writeVars]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -340,7 +364,7 @@ export default function HeroXRay({
           data-decorative
         />
 
-        <div className="hero-xray-blur" aria-hidden="true" data-decorative>
+        <div className={clsx("hero-xray-blur", skinClassName)} aria-hidden="true" data-decorative>
           <Image
             src={baseImage}
             alt=""
@@ -350,12 +374,12 @@ export default function HeroXRay({
           />
         </div>
 
-        <div className="hero-xray-base">
+        <div className={clsx("hero-xray-base", skinClassName)}>
           <Image
             src={baseImage}
             alt={altBase}
             fill
-            priority
+            priority={priority}
             sizes="(max-width: 1023px) 92vw, 46vw"
             className="hero-xray-img object-contain"
           />

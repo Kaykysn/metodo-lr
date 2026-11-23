@@ -2,45 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { APP_MODE, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/lib/app-mode";
 import { needsCode } from "@/lib/auth/mfa";
-
-const PUBLIC_ROUTES = [
-  "/",
-  "/login",
-  "/solicitar-acesso",
-  "/aguardando-aprovacao",
-  "/demo",
-  "/privacidade",
-  "/termos",
-  "/auth/callback",
-  "/auth/reset-password",
-];
-
-const PROTECTED_ROUTES = [
-  "/app",
-  "/conta",
-];
-
-const ADMIN_ROUTES = [
-  "/admin",
-];
-
-function isPublicRoute(pathname: string): boolean {
-  return PUBLIC_ROUTES.some(route => 
-    pathname === route || pathname.startsWith(`${route}/`)
-  );
-}
-
-function isProtectedRoute(pathname: string): boolean {
-  return PROTECTED_ROUTES.some(route => 
-    pathname.startsWith(route)
-  );
-}
-
-function isAdminRoute(pathname: string): boolean {
-  return ADMIN_ROUTES.some(route => 
-    pathname.startsWith(route)
-  );
-}
+import { isAdminRoute, isProtectedRoute, isPublicRoute, needsActivation } from "@/lib/auth/edge-routes";
 
 function validateOrigin(request: NextRequest): boolean {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
@@ -154,7 +116,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (user && (pathname === "/app" || pathname.startsWith("/app/"))) {
+  if (user && needsActivation(pathname)) {
     const { data: p } = await supabase.from("profiles").select("status, activated_at").eq("id", user.id).maybeSingle();
     if (p && p.status === "active" && !p.activated_at) {
       return NextResponse.redirect(new URL("/aguardando-aprovacao", request.url));
