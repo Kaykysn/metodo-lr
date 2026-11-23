@@ -47,6 +47,10 @@ export default config;
 const nextConfig = (phase) => ({
   reactStrictMode: true,
 
+  images: {
+    qualities: [75, 90],
+  },
+
   async headers() {
     return [
       {

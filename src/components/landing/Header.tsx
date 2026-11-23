@@ -29,7 +29,7 @@ export default function Header() {
         btn.current?.focus();
       }
     };
-    const onResize = () => window.innerWidth >= 791 && setOpen(false);
+    const onResize = () => window.innerWidth >= 1200 && setOpen(false);
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
     return () => {

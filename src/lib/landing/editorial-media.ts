@@ -14,77 +14,60 @@ export type EditorialScene = {
   altura: number;
   foto: string;
   pb: string;
-  dither: string;
+  pontos: string;
+  vidro: string;
+  vidroPb: string;
 };
 
-const BASE = "/images/lr-pb/";
+const BASE = "/images/metodo-lr/";
 
-type SceneInput = {
+type SceneInput = Pick<EditorialScene, "id" | "alt" | "foco"> & {
   arquivo?: string;
-  id: EditorialSceneId;
-  alt: string;
-  foco: string;
-  largura: number;
-  altura: number;
 };
 
-function scene({ id, arquivo = id, alt, foco, largura, altura }: SceneInput): EditorialScene {
+function scene({ id, alt, foco, arquivo = id }: SceneInput): EditorialScene {
   return {
     id,
     alt,
     foco,
-    largura,
-    altura,
+    largura: 1672,
+    altura: 941,
     foto: `${BASE}${arquivo}.webp`,
     pb: `${BASE}${arquivo}-pb.webp`,
-    dither: `${BASE}${arquivo}-dither.webp`,
+    pontos: `${BASE}${arquivo}-pontos.webp`,
+    vidro: `${BASE}${arquivo}-vidro.webp`,
+    vidroPb: `${BASE}${arquivo}-vidro-pb.webp`,
   };
 }
 
 export const EDITORIAL_SCENES: Record<EditorialSceneId, EditorialScene> = {
   hero: scene({
     id: "hero",
-    alt: "Atleta se prepara para a largada",
-    foco: "77% 50%",
-    largura: 1672,
-    altura: 941,
+    arquivo: "hero-homem",
+    alt: "Atleta em posição de largada, apoiado nas mãos e olhando à frente",
+    foco: "62% 30%",
   }),
   avaliacao: scene({
     id: "avaliacao",
-    alt: "Profissional observa o agachamento de uma aluna",
-    foco: "50% 50%",
-    largura: 1536,
-    altura: 1024,
+    alt: "Professor observa uma aluna durante o agachamento",
+    foco: "50% 48%",
   }),
   planejamento: scene({
     id: "planejamento",
-    alt: "Professor planeja a sessão no estúdio",
-    foco: "50% 50%",
-    largura: 1536,
-    altura: 1024,
+    alt: "Profissional prepara o treino em um caderno no estúdio",
+    foco: "50% 45%",
   }),
   acompanhamento: scene({
     id: "acompanhamento",
-    alt: "Aluna realiza uma remada com elástico",
-    foco: "50% 50%",
-    largura: 1536,
-    altura: 1024,
+    alt: "Aluna e professora conversam sobre o treino com um tablet",
+    foco: "50% 45%",
   }),
   reavaliacao: scene({
     id: "reavaliacao",
-    arquivo: "reavaliacao-mobilidade",
-    alt: "Profissional observa o aluno testar a mobilidade do tornozelo com o joelho junto à parede",
-    foco: "50% 50%",
-    largura: 1536,
-    altura: 1024,
+    alt: "Profissional registra a observação enquanto o aluno eleva os braços",
+    foco: "50% 45%",
   }),
-  prescricao: scene({
-    id: "prescricao",
-    alt: "Professora demonstra uma rosca com halter",
-    foco: "50% 50%",
-    largura: 1536,
-    altura: 1024,
-  }),
+  prescricao: scene({ id: "prescricao", alt: "Detalhe de anilhas e barra no estúdio", foco: "52% 52%" }),
 };
 
 export function editorialAspect(scene: EditorialScene): string {

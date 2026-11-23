@@ -21,11 +21,10 @@ export default function Hero() {
         <DitherReveal
           scene={EDITORIAL_SCENES.hero}
           variant="hero"
-          sizes="100vw"
+          sizes="(max-width: 1100px) 100vw, 86vw"
           priority
           fill
         />
-        <div aria-hidden="true" data-decorative className="lr-hero-flute" />
       </div>
 
       <div className="lr-wrap lr-hero-inner">
