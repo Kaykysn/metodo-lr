@@ -79,13 +79,33 @@ export interface AccessRequest {
   activated_at: string | null;
 }
 
-export async function loadRequests(status: RequestStatus | "all" = "all"): Promise<AccessRequest[]> {
-  const r = await callFunction<{ items: AccessRequest[] }>("admin-access", `/requests?status=${status}`);
-  return r.items;
+export type MailStatus = "ready" | "test_sender" | "not_configured";
+export type MailOutcome = "sent" | "not_configured" | "test_sender" | "failed";
+
+export interface RequestQueue {
+  items: AccessRequest[];
+  linkHours: number;
+  mail: MailStatus | null;
+}
+
+export async function loadRequests(status: RequestStatus | "all" = "all"): Promise<RequestQueue> {
+  const r = await callFunction<{ items: AccessRequest[]; link_hours?: number; mail?: MailStatus }>("admin-access", `/requests?status=${status}`);
+  return { items: r.items, linkHours: r.link_hours ?? 1, mail: r.mail ?? null };
+}
+
+export interface InviteResult {
+  id: string;
+  status: RequestStatus;
+  kind?: "invite" | "password";
+  emailed: boolean;
+  email?: MailOutcome;
+  link: string;
+  validity: string;
+  validity_hours?: number;
 }
 
 export async function inviteRequest(id: string) {
-  return callFunction<{ id: string; status: RequestStatus; emailed: boolean; link: string; validity: string }>("admin-access", `/requests/${id}/invite`, { method: "POST" });
+  return callFunction<InviteResult>("admin-access", `/requests/${id}/invite`, { method: "POST" });
 }
 
 export async function rejectRequest(id: string) {
