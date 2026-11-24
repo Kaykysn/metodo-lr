@@ -6,6 +6,7 @@ import AppearanceBar from "@/components/appearance/AppearanceBar";
 import PasswordFields, { passwordReady } from "@/components/auth/PasswordFields";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { savePassword } from "@/lib/auth/account-password";
+import { homeFor } from "@/lib/auth/home";
 import { AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
 
 type Stage = "intro" | "checking" | "form" | "saving" | "done" | "invalid" | "unavailable";
@@ -37,6 +38,7 @@ function PrimeiroAcesso() {
   const [error, setError] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<Invalid>("used");
   const [mode, setMode] = useState<"activate" | "reset">("activate");
+  const [home, setHome] = useState<"/aluno" | "/app">("/app");
 
   useEffect(() => {
     if (!isSupabaseConfigured) return setStage("unavailable");
@@ -62,12 +64,12 @@ function PrimeiroAcesso() {
         setInvalid("used");
         return setStage("invalid");
       }
-      const { data: p } = await db.from("profiles").select("full_name, email, activated_at").eq("id", data.session.user.id).maybeSingle();
+      const { data: p } = await db.from("profiles").select("full_name, email, activated_at, role").eq("id", data.session.user.id).maybeSingle();
+      setHome(homeFor(p?.role));
       if (p?.activated_at && link.type === "recovery") {
         setMode("reset");
       } else if (p?.activated_at) {
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = "/app";
+        window.location.href = homeFor(p?.role);
         return;
       }
       setFullName(p?.full_name ?? "");
@@ -95,8 +97,7 @@ function PrimeiroAcesso() {
     }
     setStage("done");
     window.setTimeout(() => {
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.href = "/app";
+      window.location.href = home;
     }, 1200);
   };
 
