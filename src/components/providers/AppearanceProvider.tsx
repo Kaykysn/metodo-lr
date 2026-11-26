@@ -33,7 +33,7 @@ export function useVisualEffects() {
   return useContext(EffectsContext);
 }
 
-export function AppearanceProvider({ children }: { children: React.ReactNode }) {
+export function AppearanceProvider({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   const defaultTheme = usePathname() === "/" ? "dark" : "system";
   const [effectsEnabled, setEffectsEnabledState] = useState<boolean>(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
@@ -107,6 +107,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
       enableSystem
       disableTransitionOnChange
       storageKey={THEME_STORAGE_KEY}
+      nonce={nonce}
     >
       <EffectsContext.Provider value={value}>{children}</EffectsContext.Provider>
     </NextThemesProvider>
