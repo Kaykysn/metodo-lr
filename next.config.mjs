@@ -35,7 +35,7 @@ const CAPTCHA_ORIGINS = {
   turnstile: "https://challenges.cloudflare.com",
   hcaptcha: "https://hcaptcha.com https://*.hcaptcha.com",
 };
-const captchaOrigins = CAPTCHA_ORIGINS[(process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER ?? "").trim().toLowerCase()] ?? "";
+const captchaOrigins = CAPTCHA_ORIGINS[(process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER || "turnstile").trim().toLowerCase()] ?? "";
 const withCaptcha = (directive) => (captchaOrigins ? `${directive} ${captchaOrigins}` : directive);
 
 const config = (phase) => {

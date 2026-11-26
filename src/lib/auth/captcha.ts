@@ -1,3 +1,6 @@
+export const DEFAULT_CAPTCHA_PROVIDER = "turnstile";
+export const DEFAULT_CAPTCHA_SITE_KEY = "0x4AAAAAAGFk-Ky-syEJCAWt";
+
 export type CaptchaProvider = "turnstile" | "hcaptcha";
 
 export interface CaptchaConfig {
@@ -12,7 +15,10 @@ export function readCaptchaConfig(provider: string | undefined, siteKey: string 
   return { provider: p, siteKey: k };
 }
 
-export const CAPTCHA = readCaptchaConfig(process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER, process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY);
+export const CAPTCHA = readCaptchaConfig(
+  process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER || DEFAULT_CAPTCHA_PROVIDER,
+  process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY || DEFAULT_CAPTCHA_SITE_KEY
+);
 
 export const CAPTCHA_SCRIPT: Record<CaptchaProvider, string> = {
   turnstile: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
