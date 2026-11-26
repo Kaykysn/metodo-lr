@@ -1,48 +1,68 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import clsx from "clsx";
 import { Aim, ScanSearch } from "./SceneIcons";
+import { getImageProps } from "next/image";
 import HeroXRay from "./HeroXRay";
 
-const REGIONS = {
-  ombro: {
-    x: 0.77,
-    y: 0.47,
-    title: "Ombro",
-    description: "O deltoide recobre a parte externa do ombro.",
-  },
-  braco: {
-    x: 0.8,
-    y: 0.61,
-    title: "Braço",
-    description: "Observe a musculatura na face anterior do braço, entre o ombro e o cotovelo.",
-  },
-  abdomen: {
-    x: 0.5,
-    y: 0.69,
-    title: "Abdômen",
-    description: "A lente destaca o reto do abdômen na parte anterior do tronco.",
-  },
-} as const;
+type RegionKey = "ombro" | "braco" | "tronco";
+type ViewKey = "anterior" | "posterior";
+interface Region {
+  x: number;
+  y: number;
+  title: string;
+  description: string;
+}
 
-const SCROLL_PATH = [
-  { x: REGIONS.ombro.x, y: REGIONS.ombro.y },
-  { x: 0.5, y: 0.51 },
-  { x: 0.21, y: 0.61 },
-] as const;
+const VIEWS: Record<ViewKey, { base: string; xray: string; alt: string; regions: Record<RegionKey, Region>; path: { x: number; y: number }[] }> = {
+  anterior: {
+    base: "/media/hero-body-base.webp",
+    xray: "/media/hero-body-xray.webp",
+    alt: "Modelo masculino em vista frontal com camadas de pele e musculatura alinhadas",
+    regions: {
+      ombro: { x: 0.77, y: 0.47, title: "Ombro", description: "O deltoide recobre a parte externa do ombro." },
+      braco: { x: 0.8, y: 0.61, title: "Braço", description: "Observe a musculatura na face anterior do braço, entre o ombro e o cotovelo." },
+      tronco: { x: 0.5, y: 0.69, title: "Abdômen", description: "A lente destaca o reto do abdômen na parte anterior do tronco." },
+    },
+    path: [{ x: 0.77, y: 0.47 }, { x: 0.5, y: 0.51 }, { x: 0.21, y: 0.61 }],
+  },
+  posterior: {
+    base: "/media/hero-body-back-base.webp",
+    xray: "/media/hero-body-back-xray.webp",
+    alt: "Modelo masculino em vista posterior, com nuca, escápulas e coluna, em camadas de pele e anatomia alinhadas",
+    regions: {
+      ombro: { x: 0.74, y: 0.46, title: "Ombro", description: "Por trás, a escápula e o deltoide posterior formam o contorno do ombro." },
+      braco: { x: 0.82, y: 0.58, title: "Braço", description: "O tríceps ocupa a face posterior do braço, entre o ombro e o cotovelo." },
+      tronco: { x: 0.5, y: 0.74, title: "Lombar", description: "A lente mostra a coluna lombar e a musculatura que a acompanha." },
+    },
+    path: [{ x: 0.74, y: 0.46 }, { x: 0.5, y: 0.52 }, { x: 0.2, y: 0.6 }],
+  },
+};
 
-type RegionKey = keyof typeof REGIONS;
+const REGION_KEYS: RegionKey[] = ["ombro", "braco", "tronco"];
+const IMAGE_SIZES = "(max-width: 1023px) 92vw, 46vw";
+
+function preloadView(v: ViewKey) {
+  for (const src of [VIEWS[v].base, VIEWS[v].xray]) {
+    const { props } = getImageProps({ src, alt: "", fill: true, sizes: IMAGE_SIZES });
+    const img = new window.Image();
+    img.sizes = IMAGE_SIZES;
+    if (props.srcSet) img.srcset = props.srcSet;
+    img.src = props.src;
+  }
+}
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export default function BodyMapDemo() {
   const model = useRef<HTMLDivElement>(null);
   const [region, setRegion] = useState<RegionKey>("ombro");
-  const [view, setView] = useState<"anterior" | "posterior">("anterior");
+  const [view, setView] = useState<ViewKey>("anterior");
+  const current = VIEWS[view];
+  const regions = current.regions;
   const [point, setPoint] = useState<{ x: number; y: number }>({
-    x: REGIONS.ombro.x,
-    y: REGIONS.ombro.y,
+    x: VIEWS.anterior.regions.ombro.x,
+    y: VIEWS.anterior.regions.ombro.y,
   });
   const [customLabel, setCustomLabel] = useState<string | null>(null);
   const [pinned, setPinned] = useState(false);
@@ -69,9 +89,24 @@ export default function BodyMapDemo() {
 
   const selectRegion = useCallback((key: RegionKey) => {
     setRegion(key);
-    setPoint({ x: REGIONS[key].x, y: REGIONS[key].y });
+    setPoint({ x: regions[key].x, y: regions[key].y });
     setCustomLabel(null);
     setPinned(true);
+  }, [regions]);
+
+  const changeView = useCallback(
+    (next: ViewKey) => {
+      setView(next);
+      if (!customLabel) setPoint({ x: VIEWS[next].regions[region].x, y: VIEWS[next].regions[region].y });
+    },
+    [customLabel, region]
+  );
+
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(() => preloadView("posterior"));
+    return () => cancel(id);
   }, []);
 
   const pointFromTouch = useCallback((clientX: number, clientY: number) => {
@@ -118,11 +153,11 @@ export default function BodyMapDemo() {
           if (e.pointerType === "touch") pointFromTouch(e.clientX, e.clientY);
         }}
       >
-        <div className={clsx("lr-model-view", view === "posterior" && "is-flipped")}>
+        <div className="lr-model-view" data-view={view}>
           <HeroXRay
-            baseImage="/media/hero-body-base.webp"
-            xrayImage="/media/hero-body-xray.webp"
-            altBase="Modelo masculino em vista frontal com camadas de pele e musculatura alinhadas"
+            baseImage={current.base}
+            xrayImage={current.xray}
+            altBase={current.alt}
             aspectRatio="896 / 1114"
             focusPoint={point}
             autoSweep={false}
@@ -130,7 +165,7 @@ export default function BodyMapDemo() {
             breathingEnabled={false}
             skinClassName="lr-skin-grayscale"
             keepInViewport={false}
-            scrollPath={pinned ? undefined : SCROLL_PATH}
+            scrollPath={pinned ? undefined : current.path}
           />
         </div>
         <span className="lr-ruler lr-ruler-left" aria-hidden="true" />
@@ -151,21 +186,23 @@ export default function BodyMapDemo() {
       </div>
       <div className="lr-scan-controls">
         <div className="lr-regions" role="group" aria-label="Região da lente">
-          {(Object.keys(REGIONS) as RegionKey[]).map((key) => (
+          {REGION_KEYS.map((key) => (
             <button
               key={key}
               type="button"
               aria-pressed={!guided && region === key && !customLabel}
               onClick={() => selectRegion(key)}
             >
-              {REGIONS[key].title}
+              {regions[key].title}
             </button>
           ))}
         </div>
         <button
           type="button"
-          onClick={() => setView((v) => (v === "anterior" ? "posterior" : "anterior"))}
+          onClick={() => changeView(view === "anterior" ? "posterior" : "anterior")}
+          onPointerEnter={() => preloadView(view === "anterior" ? "posterior" : "anterior")}
           className="lr-view-button"
+          aria-label={view === "anterior" ? "Ver costas (vista atual: frente)" : "Ver frente (vista atual: costas)"}
         >
           <ScanSearch />
           {view === "anterior" ? "Ver costas" : "Ver frente"}
@@ -178,8 +215,8 @@ export default function BodyMapDemo() {
           </>
         ) : (
           <>
-            <strong>{customLabel ?? REGIONS[region].title}</strong>
-            {customLabel ? " — anatomia revelada no ponto selecionado." : ` — ${REGIONS[region].description}`}
+            <strong>{customLabel ?? regions[region].title}</strong>
+            {customLabel ? " — anatomia revelada no ponto selecionado." : ` — ${regions[region].description}`}
           </>
         )}
       </p>
