@@ -18,7 +18,8 @@ export interface PractitionerInvite extends PractitionerAccess {
   kind: "invite" | "password";
   emailed: boolean;
   email_outcome: MailOutcome;
-  link: string;
+  link: string | null;
+  link_withheld?: boolean;
   validity: string;
 }
 

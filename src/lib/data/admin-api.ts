@@ -99,7 +99,8 @@ export interface InviteResult {
   kind?: "invite" | "password";
   emailed: boolean;
   email?: MailOutcome;
-  link: string;
+  link: string | null;
+  link_withheld?: boolean;
   validity: string;
   validity_hours?: number;
 }
