@@ -1,3 +1,5 @@
+export const LOGIN_EMAIL_KEY = "lr_login_email";
+
 export function homeFor(role: string | null | undefined): "/aluno" | "/app" {
   return role === "practitioner" ? "/aluno" : "/app";
 }

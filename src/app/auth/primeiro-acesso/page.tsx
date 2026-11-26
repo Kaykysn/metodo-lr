@@ -6,7 +6,7 @@ import AppearanceBar from "@/components/appearance/AppearanceBar";
 import PasswordFields, { passwordReady } from "@/components/auth/PasswordFields";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { savePassword } from "@/lib/auth/account-password";
-import { homeFor } from "@/lib/auth/home";
+import { LOGIN_EMAIL_KEY, homeFor } from "@/lib/auth/home";
 import { AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
 
 type Stage = "intro" | "checking" | "form" | "saving" | "done" | "invalid" | "unavailable";
@@ -96,8 +96,14 @@ function PrimeiroAcesso() {
       return setStage("form");
     }
     setStage("done");
+    try {
+      sessionStorage.setItem(LOGIN_EMAIL_KEY, email);
+    } catch {
+    }
+    await getSupabaseBrowserClient()?.auth.signOut({ scope: "local" });
+    const loginUrl = new URL(`/login?aviso=ativada&redirect=${encodeURIComponent(home)}`, window.location.origin).href;
     window.setTimeout(() => {
-      window.location.href = home;
+      window.location.href = loginUrl;
     }, 1200);
   };
 
@@ -167,7 +173,7 @@ function PrimeiroAcesso() {
 
           {stage === "done" && (
             <p role="status" className="flex items-center justify-center gap-2 text-sm text-status-success-fg">
-              <CheckCircle2 className="h-5 w-5" aria-hidden /> Senha criada. Abrindo a sua área…
+              <CheckCircle2 className="h-5 w-5" aria-hidden /> Senha criada. Agora entre com o seu e-mail e a nova senha…
             </p>
           )}
         </div>
