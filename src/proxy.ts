@@ -2,7 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { APP_MODE, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/lib/app-mode";
 import { needsCode } from "@/lib/auth/mfa";
-import { isAdminRoute, isProtectedRoute, isPublicRoute, needsActivation } from "@/lib/auth/edge-routes";
+import { isAdminRoute, isBlockedPath, isProtectedRoute, isPublicRoute, needsActivation } from "@/lib/auth/edge-routes";
+
+function notFound(request: NextRequest) {
+  return NextResponse.rewrite(new URL("/404", request.url), { status: 404 });
+}
 
 function validateOrigin(request: NextRequest): boolean {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
@@ -44,6 +48,8 @@ function validateOrigin(request: NextRequest): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (isBlockedPath(pathname)) return notFound(request);
 
   if (!validateOrigin(request)) {
     console.warn(JSON.stringify({ level: "warn", kind: "csrf_origin", method: request.method }));
@@ -101,7 +107,13 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user && (isProtectedRoute(pathname) || isAdminRoute(pathname))) {
+  if (isAdminRoute(pathname)) {
+    if (!user) return notFound(request);
+    const { data: profile } = await supabase.from("profiles").select("role, status").eq("id", user.id).maybeSingle();
+    if (!profile || profile.role !== "admin" || profile.status !== "active") return notFound(request);
+  }
+
+  if (!user && isProtectedRoute(pathname)) {
     const redirectUrl = new URL("/login", request.url);
     redirectUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(redirectUrl);
@@ -124,16 +136,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (user && isAdminRoute(pathname)) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, status")
-      .eq("id", user.id)
-      .single();
-
-    if (!profile || profile.role !== "admin" || profile.status !== "active") {
-      return NextResponse.redirect(new URL("/app", request.url));
-    }
-
     if (lv?.currentLevel !== "aal2") {
       const setup = new URL("/conta/seguranca", request.url);
       setup.searchParams.set("redirect", "/admin");

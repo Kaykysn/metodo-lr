@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AppearanceBar from "@/components/appearance/AppearanceBar";
 import { isSupabaseConfigured, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { assurance, needsCode, safeNext, verifyCode } from "@/lib/auth/mfa";
 import CodeForm from "@/components/auth/CodeForm";
 import { destinationFor } from "@/lib/auth/home";
+import Captcha, { type CaptchaHandle } from "@/components/auth/Captcha";
+import { CAPTCHA, CAPTCHA_MESSAGES, isCaptchaError } from "@/lib/auth/captcha";
 import { ShieldCheck, Mail, Lock, ArrowRight, AlertCircle, Check } from "lucide-react";
 
 const CALLBACK_ERRORS: Record<string, string> = {
@@ -21,7 +23,8 @@ const NOTICES: Record<string, string> = {
 };
 const UNAVAILABLE = "O login ainda não está disponível neste ambiente. Use a demonstração para conhecer a plataforma.";
 
-function loginErrorMessage(error: { status?: number; code?: string }): string {
+function loginErrorMessage(error: { status?: number; code?: string; message?: string }): string {
+  if (isCaptchaError(error)) return CAPTCHA ? CAPTCHA_MESSAGES.failed : CAPTCHA_MESSAGES.missing;
   if (error.status === 429 || error.code === "over_request_rate_limit") return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
   if (error.code === "email_not_confirmed") return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
   return "E-mail ou senha incorretos.";
@@ -47,6 +50,11 @@ export default function LoginPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [codeStep, setCodeStep] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const loginCaptcha = useRef<CaptchaHandle>(null);
+  const recoveryCaptcha = useRef<CaptchaHandle>(null);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -86,6 +94,11 @@ export default function LoginPage() {
       return;
     }
 
+    if (CAPTCHA && !captchaToken) {
+      setErrorMessage(CAPTCHA_MESSAGES.pending);
+      return;
+    }
+
     setIsLoading(true);
     try {
       const supabase = getSupabaseBrowserClient();
@@ -94,7 +107,9 @@ export default function LoginPage() {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
+        options: captchaToken ? { captchaToken } : undefined,
       });
+      loginCaptcha.current?.reset();
 
       if (error || !data.user) {
         setErrorMessage(loginErrorMessage(error ?? {}));
@@ -141,18 +156,30 @@ export default function LoginPage() {
   const handlePasswordRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recoveryEmail) return;
+    setRecoveryError(null);
 
     if (!isSupabaseConfigured) {
       setRecoverySent(true);
       return;
     }
 
+    if (CAPTCHA && !recoveryToken) {
+      setRecoveryError(CAPTCHA_MESSAGES.pending);
+      return;
+    }
+
     try {
       const supabase = getSupabaseBrowserClient();
       if (supabase) {
-        await supabase.auth.resetPasswordForEmail(recoveryEmail.trim(), {
+        const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail.trim(), {
           redirectTo: `${window.location.origin}/auth/reset-password`,
+          captchaToken: recoveryToken ?? undefined,
         });
+        recoveryCaptcha.current?.reset();
+        if (isCaptchaError(error)) {
+          setRecoveryError(CAPTCHA ? CAPTCHA_MESSAGES.failed : CAPTCHA_MESSAGES.missing);
+          return;
+        }
       }
       setRecoverySent(true);
     } catch {
@@ -289,6 +316,8 @@ export default function LoginPage() {
               </div>
             </div>
 
+            <Captcha ref={loginCaptcha} onToken={setCaptchaToken} onUnavailable={() => setErrorMessage(CAPTCHA_MESSAGES.missing)} />
+
             <button
               type="submit"
               disabled={isLoading}
@@ -364,6 +393,12 @@ export default function LoginPage() {
                     className="w-full px-3.5 py-2 rounded-xl border border-theme-boundary/50 text-xs"
                   />
                 </div>
+                <Captcha ref={recoveryCaptcha} onToken={setRecoveryToken} onUnavailable={() => setRecoveryError(CAPTCHA_MESSAGES.missing)} />
+                {recoveryError && (
+                  <p role="alert" className="text-xs text-status-danger-fg">
+                    {recoveryError}
+                  </p>
+                )}
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
                     type="button"

@@ -31,6 +31,13 @@ export function appModeProblems(env = process.env) {
 
 const isDev = (phase) => phase === PHASE_DEVELOPMENT_SERVER;
 
+const CAPTCHA_ORIGINS = {
+  turnstile: "https://challenges.cloudflare.com",
+  hcaptcha: "https://hcaptcha.com https://*.hcaptcha.com",
+};
+const captchaOrigins = CAPTCHA_ORIGINS[(process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER ?? "").trim().toLowerCase()] ?? "";
+const withCaptcha = (directive) => (captchaOrigins ? `${directive} ${captchaOrigins}` : directive);
+
 const config = (phase) => {
   const problems = appModeProblems();
   if (phase === PHASE_PRODUCTION_BUILD && problems.length) {
@@ -78,11 +85,12 @@ const nextConfig = (phase) => ({
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${isDev(phase) ? " 'unsafe-eval'" : ""}`,
-              "style-src 'self' 'unsafe-inline'",
+              withCaptcha(`script-src 'self' 'unsafe-inline'${isDev(phase) ? " 'unsafe-eval'" : ""}`),
+              withCaptcha("style-src 'self' 'unsafe-inline'"),
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+              withCaptcha("connect-src 'self' https://*.supabase.co wss://*.supabase.co"),
+              withCaptcha("frame-src 'self'"),
               "media-src 'self' blob: https://wger.de https://*.supabase.co",
               "frame-ancestors 'self'",
               "base-uri 'self'",
