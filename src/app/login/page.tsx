@@ -209,9 +209,9 @@ export default function LoginPage() {
             Leandro Rangel
           </span>
         </Link>
-        <h2 className="text-2xl font-bold tracking-tight text-theme-text">
+        <h1 className="text-2xl font-bold tracking-tight text-theme-text">
           Entrar
-        </h2>
+        </h1>
         <p className="mt-2 text-xs text-theme-muted">
           Escolha como quer entrar
         </p>
@@ -235,7 +235,7 @@ export default function LoginPage() {
           {codeStep ? (
             <div className="space-y-4">
               <div>
-                <h3 className="text-base font-bold text-theme-text">Verificação em duas etapas</h3>
+                <h2 className="text-base font-bold text-theme-text">Verificação em duas etapas</h2>
                 <p className="mt-1 text-sm text-theme-muted">Abra o aplicativo autenticador no celular e digite o código de 6 números desta conta.</p>
               </div>
               <CodeForm submitLabel="Entrar" onSubmit={handleCode} />
@@ -365,7 +365,7 @@ export default function LoginPage() {
       {showForgotModal && (
         <div className="fixed inset-0 z-50 bg-ink-950/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-theme-primary rounded-2xl max-w-md w-full p-6 space-y-4 shadow-elevated border border-theme-border">
-            <h3 className="text-lg font-bold text-theme-text">Recuperar senha</h3>
+            <h2 className="text-lg font-bold text-theme-text">Recuperar senha</h2>
             <p className="text-xs text-theme-muted leading-relaxed">
               Digite o e-mail da sua conta. Se ele estiver cadastrado, enviamos um link para criar uma nova senha.
             </p>

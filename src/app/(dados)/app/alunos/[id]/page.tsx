@@ -25,6 +25,10 @@ export default function AlunoDetailPage() {
   const { repo, actor, revision, bump, commercial, mode } = useData();
   const [err, setErr] = useState<string | null>(null);
   const [activePlanTab, setActivePlanTab] = useState<PlanTab>("overview");
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "schedule" || tab === "payments" || tab === "feedback") setActivePlanTab(tab);
+  }, []);
   const [showPlanForm, setShowPlanForm] = useState(false);
   const [showAvailabilityForm, setShowAvailabilityForm] = useState(false);
   const [showScheduleForm, setShowScheduleForm] = useState<{ traineeId: string; mode: "create" | "edit"; schedule?: StudentSchedule } | null>(null);

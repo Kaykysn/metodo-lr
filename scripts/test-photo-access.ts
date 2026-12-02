@@ -23,11 +23,11 @@ assert.equal(canUsePhotos(aluno, "prof_a"), false, "o aluno não acessa as fotos
 assert.equal(canUsePhotos(admin, "prof_a"), false, "administração não lê fotos de saúde por conveniência");
 ok("Só o profissional dono do aluno (e o estudante supervisionado) usa as fotos");
 
-const backendDir = path.join(process.cwd(), "backend");
+const backendDir = process.env.BACKEND_DIR || path.join(process.cwd(), "backend");
 if (!fs.existsSync(path.join(backendDir, "supabase"))) {
-  console.log("- backend/ ausente: checagens de políticas e funções puladas (rode no repositório do backend)");
+  console.log("- backend/ ausente: checagens de políticas e funções puladas (defina BACKEND_DIR para rodar)");
 } else {
-const sql = fs.readFileSync(path.join(process.cwd(), "backend/supabase/migrations/20261110000000_catalogo_exercicios_e_fotos.sql"), "utf8");
+const sql = fs.readFileSync(path.join(backendDir, "supabase/migrations/20261110000000_catalogo_exercicios_e_fotos.sql"), "utf8");
 for (const t of ["photo_sets", "posture_photos", "posture_annotations", "posture_comparison_notes", "posture_access_log", "evidence_claims"]) {
   assert.match(sql, new RegExp(`ALTER TABLE public\\.${t} ENABLE ROW LEVEL SECURITY`), `${t} sem RLS`);
 }
@@ -39,7 +39,7 @@ assert.match(sql, /UNIQUE \(photo_id, version\)/, "versões únicas por foto imp
 assert.match(sql, /\(view = 'perfil'\) = \(profile_side IS NOT NULL\)/, "perfil exige lado");
 ok("RLS em todas as tabelas novas, bucket privado, leitura só pelo dono do aluno e marcações sem UPDATE");
 
-const fnDir = path.join(process.cwd(), "backend/supabase/functions");
+const fnDir = path.join(backendDir, "supabase/functions");
 const fnFiles = ["posture/index.ts", "_shared/auth.ts", "_shared/http.ts", "_shared/image.ts", "_shared/cors.ts"];
 for (const f of fnFiles) {
   const src = fs.readFileSync(path.join(fnDir, f), "utf8");
@@ -48,14 +48,24 @@ for (const f of fnFiles) {
 }
 ok("Funções de fotos usam só a sessão do usuário (RLS vale) e não registram dados em log");
 
-const svcUsers = fs.readdirSync(fnDir).filter((d) => fs.existsSync(path.join(fnDir, d, "index.ts")) && /serviceClient|SERVICE_ROLE/.test(fs.readFileSync(path.join(fnDir, d, "index.ts"), "utf8")));
-assert.deepEqual(svcUsers.sort(), ["account-password", "admin-access"], "só o convite (admin-access) e a senha (account-password) usam a chave de serviço");
-const shared = fs.readdirSync(path.join(fnDir, "_shared")).filter((f) => f.endsWith(".ts") && !f.endsWith("_test.ts") && /SERVICE_ROLE/.test(fs.readFileSync(path.join(fnDir, "_shared", f), "utf8")));
-assert.deepEqual(shared, ["service.ts"], "a chave de serviço só é lida em _shared/service.ts");
+const read = (f: string) => fs.readFileSync(path.join(fnDir, f), "utf8");
+const svcUsers = fs.readdirSync(fnDir).filter((d) => fs.existsSync(path.join(fnDir, d, "index.ts")) && /serviceClient|SERVICE_ROLE|secretKey/.test(read(`${d}/index.ts`)));
+assert.deepEqual(svcUsers.sort(), ["access-request", "account-password", "admin-access", "exercise-media", "practitioner-access"], "função nova com a chave de serviço precisa de motivo registrado aqui");
+const shared = fs.readdirSync(path.join(fnDir, "_shared")).filter((f) => f.endsWith(".ts") && !f.endsWith("_test.ts") && /SERVICE_ROLE|SECRET_KEYS/.test(read(`_shared/${f}`)));
+assert.deepEqual(shared, ["keys.ts"], "a chave de serviço só é lida em _shared/keys.ts");
+const media = read("exercise-media/index.ts");
+assert.deepEqual(media.match(/serviceClient\(\)\.[a-z]+\("[a-z_]+"/g), ['serviceClient().rpc("mark_media_verified"'], "exercise-media usa a chave de serviço só para marcar o vídeo conferido");
+const req = read("access-request/index.ts");
+assert.ok(req.indexOf("consume_ip_rate_limit") < req.indexOf("verifyTurnstile(") && req.indexOf("verifyTurnstile(") < req.indexOf('rpc("request_access"'), "access-request limita e confere o Turnstile antes de gravar o pedido");
+for (const f of ["account-password", "practitioner-access", "exercise-media"]) {
+  const src = read(`${f}/index.ts`);
+  const h = src.slice(src.indexOf("async function handler("));
+  assert.ok(h.indexOf("requireUser(") > 0 && h.indexOf("requireUser(") < Math.min(...["serviceClient()", "svc."].map((k) => (h.indexOf(k) < 0 ? Infinity : h.indexOf(k)))), `${f} confere a sessão antes de usar a chave de serviço`);
+}
 const admin = fs.readFileSync(path.join(fnDir, "admin-access/index.ts"), "utf8");
 const handlerSrc = admin.slice(admin.indexOf("async function handler("));
 assert.ok(handlerSrc.indexOf('rpc("is_admin")') > 0 && handlerSrc.indexOf('rpc("is_admin")') < handlerSrc.indexOf("requestRoutes(ctx"), "admin-access confere is_admin antes das rotas que usam a chave de serviço");
-ok("Chave de serviço só em _shared/service.ts, usada só pelo convite e pela senha, depois de conferir quem pede");
+ok("Chave de serviço lida só em _shared/keys.ts e usada só pelas cinco funções com motivo, depois de conferir quem pede");
 }
 
 for (const gone of ["src/app/api", "src/lib/server", "src/app/actions"]) {

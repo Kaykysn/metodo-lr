@@ -77,13 +77,11 @@ export default function NotificacoesPage() {
       case "trainee":
         return n.referenceId ? `/app/alunos/${n.referenceId}` : null;
       case "occurrence":
-        return n.referenceId ? `/app/alunos/agenda?occurrence=${n.referenceId}` : null;
+        return n.traineeId ? `/app/alunos/${n.traineeId}?tab=schedule` : null;
       case "payment":
-        return n.referenceId ? `/app/alunos/${n.traineeId}?tab=payments` : null;
-      case "link_request":
-        return `/app/alunos?tab=requests`;
+        return n.traineeId ? `/app/alunos/${n.traineeId}?tab=payments` : null;
       case "feedback":
-        return n.referenceId ? `/app/alunos/${n.traineeId}?tab=feedback` : null;
+        return n.traineeId ? `/app/alunos/${n.traineeId}?tab=feedback` : null;
       default:
         return null;
     }
