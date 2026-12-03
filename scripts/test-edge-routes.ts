@@ -27,6 +27,7 @@ for (const path of [
   "/auth/reset-password",
   "/auth/primeiro-acesso",
   "/planos",
+  "/aceite-dos-termos",
   "/privacidade/extra",
 ]) {
   assert.equal(isPublicRoute(path), true, `pública: ${path}`);

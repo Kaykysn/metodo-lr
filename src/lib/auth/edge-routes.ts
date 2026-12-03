@@ -9,6 +9,7 @@ export const PUBLIC_ROUTES = [
   "/auth/callback",
   "/auth/reset-password",
   "/auth/primeiro-acesso",
+  "/aceite-dos-termos",
   "/planos",
 ] as const;
 

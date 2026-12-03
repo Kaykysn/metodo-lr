@@ -268,6 +268,11 @@ export default function LoginPage() {
                 </svg>
                 <span>Continuar com Google</span>
               </button>
+              <p className="text-center text-[12px] leading-relaxed text-theme-muted">
+                Ao continuar com o Google, você concorda com os{" "}
+                <Link href="/termos" target="_blank" className="font-semibold text-theme-text underline">Termos de Uso</Link> e a{" "}
+                <Link href="/privacidade" target="_blank" className="font-semibold text-theme-text underline">Política de Privacidade</Link>.
+              </p>
               <div className="flex items-center gap-3 pt-1" role="separator" aria-label="ou">
                 <div className="h-px flex-1 bg-theme-border" />
                 <span className="text-xs text-theme-muted">ainda não tem acesso?</span>

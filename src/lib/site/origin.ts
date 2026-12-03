@@ -8,4 +8,4 @@ export function siteOrigin(): URL {
 
 export const PUBLIC_PAGES = ["/", "/planos", "/solicitar-acesso", "/login", "/privacidade", "/termos"] as const;
 
-export const PRIVATE_PREFIXES = ["/app", "/aluno", "/conta", "/auth", "/aguardando-aprovacao", "/demo"] as const;
+export const PRIVATE_PREFIXES = ["/app", "/aluno", "/conta", "/auth", "/aguardando-aprovacao", "/aceite-dos-termos", "/demo"] as const;

@@ -4,6 +4,7 @@ import path from "node:path";
 import { canUsePhotos } from "../src/lib/data/photo-store";
 import { applySeed, buildExerciseSeedSql } from "../src/lib/domain/catalog-seed";
 import type { Actor } from "../src/lib/domain/types";
+import { LEGAL } from "../src/lib/legal";
 
 let n = 0;
 const ok = (msg: string) => {
@@ -66,6 +67,11 @@ const admin = fs.readFileSync(path.join(fnDir, "admin-access/index.ts"), "utf8")
 const handlerSrc = admin.slice(admin.indexOf("async function handler("));
 assert.ok(handlerSrc.indexOf('rpc("is_admin")') > 0 && handlerSrc.indexOf('rpc("is_admin")') < handlerSrc.indexOf("requestRoutes(ctx"), "admin-access confere is_admin antes das rotas que usam a chave de serviço");
 ok("Chave de serviço lida só em _shared/keys.ts e usada só pelas cinco funções com motivo, depois de conferir quem pede");
+
+const termsSql = fs.readFileSync(path.join(backendDir, "supabase/migrations/20261203000000_aceite_dos_termos.sql"), "utf8");
+const dbVersion = /current_terms_version\(\)[\s\S]*?SELECT '(\d{4}-\d{2}-\d{2})'/.exec(termsSql)?.[1];
+assert.equal(dbVersion, LEGAL.termsVersion, "LEGAL.termsVersion e current_terms_version() no banco precisam ser iguais");
+ok("Versão dos termos do site igual à aceita pelo banco");
 }
 
 for (const gone of ["src/app/api", "src/lib/server", "src/app/actions"]) {
