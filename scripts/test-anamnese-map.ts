@@ -50,7 +50,7 @@ for (const r of BODY_REGIONS_V2) {
 console.log("✓ Coordenadas normalizadas de todas as regiões de BODY_REGIONS_V2 validadas.");
 
 const bodyMapSrc = fs.readFileSync(path.join(root, "src", "components", "assessment", "BodyMap.tsx"), "utf-8");
-assert.ok(bodyMapSrc.includes("anatomia-corpo.png"), "BodyMap deve referenciar a arte oficial anatomia-corpo.png");
+assert.match(bodyMapSrc, /import \{ anatomyFigureProps \} from "@\/lib\/domain\/anatomy-assets"/, "BodyMap deve usar a arte oficial pelo anatomy-assets (anatomia-corpo.png)");
 assert.ok(bodyMapSrc.includes("anatomyFigureProps"), "BodyMap deve recortar a vista a partir da arte única");
 assert.ok(bodyMapSrc.includes("bg-[#111111]"), "BodyMap deve possuir o fundo preto de alto contraste da identidade dourada");
 assert.ok(BODY_REGIONS.length === 20, "BODY_REGIONS deve preservar as 20 regiões corporais da anamnese");
