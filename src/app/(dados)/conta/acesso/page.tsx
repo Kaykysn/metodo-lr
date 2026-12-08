@@ -11,8 +11,8 @@ import { ROLE_LABEL } from "@/lib/domain/roles";
 import { FEATURE_LABEL, PLANS, formatPrice, getPlan } from "@/lib/subscription/catalog";
 import { PHASE_LABEL, isProfessionalRole, trialNotice, type AdminStatus } from "@/lib/subscription/entitlements";
 import { traineeUsage, usageMessage } from "@/lib/subscription/limits";
-import { BILLING_ENABLED, BILLING_UNAVAILABLE_MESSAGE } from "@/lib/subscription/billing";
-import { cancelRenewal } from "@/lib/subscription/checkout";
+import { BILLING_ENABLED, BILLING_UNAVAILABLE_MESSAGE, withdrawalNeedsRetry, type WithdrawalStatus } from "@/lib/subscription/billing";
+import { cancelRenewal, requestWithdrawal, withdrawalStatus, type WithdrawalResult } from "@/lib/subscription/checkout";
 import type { CommercialAccess, SubscriptionRecord } from "@/lib/subscription/entitlements";
 
 const ADMIN_LABEL: Record<AdminStatus, string> = {
@@ -170,6 +170,7 @@ function Conteudo() {
             {!live && <p className="mt-4 text-[15px] font-semibold">{BILLING_UNAVAILABLE_MESSAGE}</p>}
             {live && <CheckoutReturn sub={commercial.subscription} reload={reloadSession} />}
             {live && renewing(commercial.subscription) && <CancelRenewal paidThrough={a.paidThrough} reload={reloadSession} />}
+            {live && commercial.subscription?.providerSubscriptionId && <Withdrawal reload={reloadSession} />}
             <div className="mt-4 flex flex-wrap gap-2">
               <ButtonLink href="/planos">{live && !renewing(commercial.subscription) && !a.paidPlanId ? "Escolher um plano" : "Comparar planos"}</ButtonLink>
               {a.canCreate && <ButtonLink href="/app" variant="secondary">Ir para a área do professor</ButtonLink>}
@@ -300,6 +301,120 @@ function CancelRenewal({ paidThrough, reload }: { paidThrough: string | null; re
         </button>
       </div>
       {state.status === "error" && <p role="alert" className="text-status-danger-fg">{state.message}</p>}
+    </div>
+  );
+}
+
+function Withdrawal({ reload }: { reload: () => Promise<void> }) {
+  const [info, setInfo] = useState<{ status: "loading" | "ready" | "error"; data?: WithdrawalStatus }>({ status: "loading" });
+  const [ui, setUi] = useState<{ status: "idle" | "confirm" | "sending" | "done" | "error"; result?: WithdrawalResult; message?: string }>({ status: "idle" });
+
+  const load = React.useCallback(async () => {
+    try {
+      setInfo({ status: "ready", data: await withdrawalStatus() });
+    } catch {
+      setInfo({ status: "error" });
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const send = async () => {
+    setUi({ status: "sending" });
+    try {
+      const result = await requestWithdrawal();
+      setUi({ status: "done", result });
+    } catch (e) {
+      setUi({ status: "error", message: (e as Error).message });
+    }
+    await Promise.all([reload(), load()]);
+  };
+
+  const box = "mt-4 space-y-3 rounded-control border p-4 text-[15px]";
+  const caution = `${box} border-status-caution-border bg-status-caution-bg text-status-caution-fg`;
+  const neutral = `${box} border-theme-border bg-theme-secondary`;
+
+  if (ui.status === "done" && ui.result) {
+    const r = ui.result;
+    return (
+      <div role="status" aria-live="polite" className={neutral}>
+        <p className="font-semibold">Desistência registrada.</p>
+        <p>
+          {r.refund === "requested"
+            ? `O reembolso de ${formatPrice(r.valueCents)} foi pedido à operadora do cartão e aparece na fatura conforme o prazo dela. A renovação foi cancelada e o acesso pago terminou; seus registros continuam guardados, em consulta.`
+            : `A renovação foi cancelada, mas o reembolso de ${formatPrice(r.valueCents)} não pôde ser pedido automaticamente agora. A equipe conclui o estorno e avisa por e-mail; até lá, o acesso pago continua.`}
+        </p>
+        <p className="text-sm">
+          Protocolo: <strong className="break-all">{r.protocol}</strong> · {formatSaoPauloDate(r.requestedAt)}.{" "}
+          {r.emailed ? "A confirmação foi enviada para o seu e-mail." : "Guarde este protocolo: a confirmação por e-mail não pôde ser enviada agora."}
+        </p>
+      </div>
+    );
+  }
+
+  if (info.status === "loading") return null;
+  if (info.status === "error" || !info.data) {
+    return <p className="mt-4 text-sm text-theme-muted">Não foi possível ver se a desistência com reembolso está disponível. Atualize a página para tentar de novo.</p>;
+  }
+  const { data } = info;
+  const failure = ui.status === "error" && <p role="alert" className="text-status-danger-fg">{ui.message}</p>;
+
+  if (data.last) {
+    const w = data.last;
+    if (withdrawalNeedsRetry(w.status)) {
+      return (
+        <div role="group" aria-labelledby="desistencia-titulo" className={caution}>
+          <p id="desistencia-titulo" className="font-semibold">Desistência registrada em {formatSaoPauloDate(w.requestedAt)}</p>
+          <p>O reembolso de {formatPrice(w.valueCents)} ainda não foi pedido à operadora do cartão. Tente de novo; se não der certo, a equipe conclui o estorno.</p>
+          <p className="text-sm">Protocolo: <strong className="break-all">{w.id}</strong></p>
+          <button type="button" onClick={send} disabled={ui.status === "sending"} className="min-h-[44px] rounded-control bg-action px-4 text-sm font-semibold text-action-text hover:bg-action-hover disabled:cursor-wait disabled:opacity-60">
+            {ui.status === "sending" ? "Pedindo o reembolso…" : "Pedir o reembolso de novo"}
+          </button>
+          {failure}
+        </div>
+      );
+    }
+    return (
+      <div className={neutral}>
+        <p className="font-semibold">Desistência pedida em {formatSaoPauloDate(w.requestedAt)}</p>
+        <p>
+          {w.status === "refunded"
+            ? `Reembolso de ${formatPrice(w.valueCents)} confirmado${w.refundedAt ? ` em ${formatSaoPauloDate(w.refundedAt)}` : ""}. O acesso pago foi encerrado; seus registros continuam guardados, em consulta.`
+            : `Reembolso de ${formatPrice(w.valueCents)} pedido à operadora do cartão; ele aparece na fatura conforme o prazo dela. O acesso pago foi encerrado; seus registros continuam guardados, em consulta.`}
+        </p>
+        <p className="text-sm">Protocolo: <strong className="break-all">{w.id}</strong></p>
+      </div>
+    );
+  }
+
+  if (!data.eligible || !data.deadline || data.valueCents === null) return null;
+
+  if (ui.status === "idle") {
+    return (
+      <div className="mt-4">
+        <button type="button" onClick={() => setUi({ status: "confirm" })} className="min-h-[44px] rounded-control border border-theme-boundary/60 px-4 text-sm font-semibold hover:bg-theme-secondary">
+          Desistir e pedir reembolso
+        </button>
+        <p className="mt-2 text-sm text-theme-muted">Na primeira contratação, você pode desistir até {formatSaoPauloDate(data.deadline)} e receber de volta {formatPrice(data.valueCents)}.</p>
+      </div>
+    );
+  }
+  return (
+    <div role="group" aria-labelledby="desistencia-titulo" className={caution}>
+      <p id="desistencia-titulo" className="font-semibold">Desistir da assinatura e pedir o reembolso?</p>
+      <p>
+        O valor de {formatPrice(data.valueCents)} é devolvido no cartão usado no pagamento. A renovação é cancelada e o acesso pago termina agora: a conta volta a ser só de consulta, sem apagar nada.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={send} disabled={ui.status === "sending"} className="min-h-[44px] rounded-control bg-action px-4 text-sm font-semibold text-action-text hover:bg-action-hover disabled:cursor-wait disabled:opacity-60">
+          {ui.status === "sending" ? "Enviando o pedido…" : "Confirmar desistência"}
+        </button>
+        <button type="button" onClick={() => setUi({ status: "idle" })} disabled={ui.status === "sending"} className="min-h-[44px] rounded-control px-4 text-sm font-semibold hover:bg-theme-primary/60">
+          Manter assinatura
+        </button>
+      </div>
+      {failure}
     </div>
   );
 }

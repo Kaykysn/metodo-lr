@@ -5,7 +5,7 @@ import { BASE_FEATURES, CATALOG_VERSION, COMPARE_ROWS, PLANS, TRIAL_FEATURES, fo
 import { canPerform, hasFeature, resolveCommercialAccess, trialNotice, type SubscriptionRecord } from "../src/lib/subscription/entitlements";
 import { checkActivation, planDowngrade, traineeUsage, usageMessage } from "../src/lib/subscription/limits";
 import { commercialInputsFor, scenarioInputs } from "../src/lib/subscription/simulation";
-import { BILLING_ENABLED, BILLING_UNAVAILABLE_MESSAGE, firstChargeDate, isAsaasCheckoutUrl, readSupportConfig } from "../src/lib/subscription/billing";
+import { BILLING_ENABLED, BILLING_UNAVAILABLE_MESSAGE, firstChargeDate, isAsaasCheckoutUrl, parseWithdrawalStatus, readSupportConfig, withdrawalNeedsRetry } from "../src/lib/subscription/billing";
 import { DemoSubscriptionStore } from "../src/lib/subscription/store";
 import { DemoRepository } from "../src/lib/data/repository";
 import { DEMO_ACTORS } from "../src/lib/data/seed";
@@ -302,6 +302,21 @@ const practitioner = DEMO_ACTORS.find((a) => a.id === "aluno_142")!;
       assert.equal(row.catalogVersion, CATALOG_VERSION, `versão do catálogo do plano ${p.id} diverge`);
     }
     ok("Catálogo: PLANS igual ao seed de subscription_plans (id, nome, preço, limite, versão)");
+  }
+
+  {
+    const ok1 = parseWithdrawalStatus({ eligible: true, reason: null, deadline: "2026-12-15T12:00:00Z", value_cents: 2990, last: null });
+    assert.deepEqual(ok1, { eligible: true, reason: null, deadline: "2026-12-15T12:00:00Z", valueCents: 2990, last: null });
+    assert.equal(parseWithdrawalStatus({ eligible: true, deadline: "2026-12-15T12:00:00Z" }).eligible, false, "sem valor não oferece desistência");
+    assert.equal(parseWithdrawalStatus({ eligible: "true", deadline: "x", value_cents: 2990 }).eligible, false);
+    assert.equal(parseWithdrawalStatus(null).eligible, false);
+    const past = parseWithdrawalStatus({ eligible: false, reason: "A desistência já foi pedida nesta conta.", last: { id: "w1", status: "refunded", requested_at: "2026-12-08T12:00:00Z", refunded_at: "2026-12-09T12:00:00Z", value_cents: 2990 } });
+    assert.equal(past.last?.status, "refunded");
+    assert.equal(past.last?.refundedAt, "2026-12-09T12:00:00Z");
+    assert.equal(parseWithdrawalStatus({ last: { id: "w1", status: "aprovado", requested_at: "x", value_cents: 2990 } }).last, null, "situação desconhecida é ignorada");
+    assert.ok(withdrawalNeedsRetry("requested") && withdrawalNeedsRetry("refund_failed"));
+    assert.ok(!withdrawalNeedsRetry("refund_requested") && !withdrawalNeedsRetry("refunded"));
+    ok("Desistência: só oferece com prazo e valor do servidor; situações desconhecidas são ignoradas");
   }
 
   console.log(`\n${n} testes de planos passaram.`);
