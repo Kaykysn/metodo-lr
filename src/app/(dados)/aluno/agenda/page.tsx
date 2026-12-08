@@ -92,7 +92,7 @@ export default function AlunoAgendaPage() {
             <PageHeader title="Minha agenda" description="Sua agenda aparece aqui quando o seu professor liberar o seu acesso." />
             <EmptyState
               title="Nenhum professor vinculado"
-              description="O acesso do aluno vem do convite que o professor envia para o seu e-mail. Se ele já enviou, abra o link do convite; se o link venceu, peça um novo a ele."
+              description="O acesso de aluno vem do convite que o professor manda para o seu e-mail. Se ele já mandou, abra o link do convite. Se o link venceu, peça outro a ele."
             />
           </>
         ) : (

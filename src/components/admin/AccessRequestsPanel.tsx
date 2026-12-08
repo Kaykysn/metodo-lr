@@ -12,6 +12,7 @@ import {
   type MailStatus,
   type RequestStatus,
 } from "@/lib/data/admin-api";
+import { AREA_LABEL, PROFESSION_LABEL, type Area, type Profession } from "@/lib/domain/professional-areas";
 
 const LABEL: Record<RequestStatus, { text: string; cls: string }> = {
   pendente: { text: "Pendente", cls: "border-status-caution-border bg-status-caution-bg text-status-caution-fg" },
@@ -37,7 +38,7 @@ const OUTCOME: Record<MailOutcome, string> = {
 };
 
 const MAIL_WARNING: Record<Exclude<MailStatus, "ready">, string> = {
-  not_configured: "O envio de e-mails não está configurado no servidor. Os convites são gerados, mas não chegam à pessoa: copie o link e envie por outro canal.",
+  not_configured: "O envio de e-mails não está configurado. Os convites são criados, mas não chegam à pessoa. Copie o link e mande por outro meio.",
   test_sender: "O servidor usa o remetente de teste do Resend, que só entrega ao dono da conta Resend. Os convites não chegam aos clientes: configure o SMTP ou um domínio verificado.",
 };
 
@@ -175,6 +176,13 @@ export default function AccessRequestsPanel() {
                   {expired && <span className="rounded-full border border-status-danger-border bg-status-danger-bg px-2 py-0.5 text-[12px] font-semibold text-status-danger-fg">Link vencido</span>}
                 </div>
                 <p className="break-all text-sm text-theme-muted">{r.email}</p>
+                {(r.profession || r.areas?.length) && (
+                  <p className="text-sm text-theme-muted">
+                    {r.profession ? PROFESSION_LABEL[r.profession as Profession] ?? r.profession : "Profissão não informada"}
+                    {r.areas?.length ? ` · pede ${r.areas.map((a) => AREA_LABEL[a as Area] ?? a).join(" e ")}` : ""}
+                    {r.council ? ` · ${r.council} ${r.registry_number ?? ""}/${r.registry_uf ?? ""}` : ""}
+                  </p>
+                )}
                 <p className="mt-1 text-[12px] text-theme-muted">
                   Pedido em {when(r.created_at)}
                   {r.request_count > 1 && <> · repetido {r.request_count - 1}x (último {when(r.last_requested_at)})</>}

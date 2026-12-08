@@ -3,9 +3,9 @@ import Link from "next/link";
 
 const STEPS = [
   { t: "Solicite", d: "Informe sua formação ou atuação em Educação Física." },
-  { t: "Aguarde a análise", d: "Cada pedido é avaliado individualmente pela equipe." },
+  { t: "Aguarde a análise", d: "A equipe analisa cada pedido." },
   { t: "Use por 30 dias", d: "A contagem começa no primeiro acesso depois da aprovação." },
-  { t: "Seus dados ficam", d: "Ao fim do período, nada é apagado. Depois, você escolhe um dos planos." },
+  { t: "Seus dados ficam", d: "Quando o teste acaba, nada é apagado. Aí você escolhe um plano." },
 ];
 
 export default function AccessSection() {

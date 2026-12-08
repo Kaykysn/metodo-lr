@@ -283,7 +283,7 @@ console.log("✓ Modelo anatômico e lente transferidos para a seção #mapa.");
 const sectionsSrc = fs.readFileSync(path.join(root, "src", "components", "landing", "LandingSections.tsx"), "utf-8");
 assert.ok(sectionsSrc.includes("ReavaliacaoPhoto"), "A seção de percurso deve usar a foto de reavaliação");
 assert.ok(!sectionsSrc.includes("SceneVideo"), "O player de vídeo deve sair da seção de percurso");
-assert.ok(sectionsSrc.includes("Reavaliar não sobrescreve o treino em uso"), "O texto sobre reavaliação deve ser preservado");
+assert.ok(sectionsSrc.includes("Uma reavaliação não muda o treino em uso"), "O texto sobre reavaliação deve ser preservado");
 const photoPath = path.join(root, "src", "components", "landing", "ReavaliacaoPhoto.tsx");
 const photoSrc = fs.readFileSync(photoPath, "utf-8");
 assert.ok(photoSrc.includes("EDITORIAL_SCENES.reavaliacao"), "A cena reavaliacao deve vir do mapa editorial");

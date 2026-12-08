@@ -20,9 +20,9 @@ const accessStatusSchema = z.enum([
 
 export const emailSchema = z
   .string()
-  .email("Email inválido")
-  .min(3, "Email muito curto")
-  .max(254, "Email muito longo")
+  .email("E-mail inválido")
+  .min(3, "E-mail muito curto")
+  .max(254, "E-mail muito longo")
   .toLowerCase()
   .trim();
 
@@ -60,7 +60,7 @@ export const adminActionSchema = z.object({
 
 export const extendTrialSchema = z.object({
   targetUserId: z.string().uuid("ID de usuário inválido"),
-  extensionDays: z.number().int().min(1).max(365, "Extensão máxima é 365 dias"),
+  extensionDays: z.number().int().min(1).max(365, "Dá para estender no máximo 365 dias"),
   notes: z.string().max(500, "Notas muito longas").optional(),
 });
 
@@ -69,7 +69,7 @@ export const traineeCodeSchema = z
   .trim()
   .min(1, "Código é obrigatório")
   .max(50, "Código muito longo")
-  .regex(/^[A-Z0-9\-_]+$/i, "Código deve conter apenas letras, números, hífen e underscore");
+  .regex(/^[A-Z0-9\-_]+$/i, "Use só letras, números, hífen e sublinhado");
 
 export const createTraineeSchema = z.object({
   code: traineeCodeSchema,
@@ -78,7 +78,7 @@ export const createTraineeSchema = z.object({
     .number()
     .int()
     .min(1900, "Ano inválido")
-    .max(new Date().getFullYear(), "Ano não pode ser futuro")
+    .max(new Date().getFullYear(), "O ano não pode estar no futuro")
     .optional()
     .nullable(),
   goal: z.string().max(500, "Objetivo muito longo").optional(),
@@ -92,7 +92,7 @@ export const updateTraineeSchema = z.object({
     .number()
     .int()
     .min(1900, "Ano inválido")
-    .max(new Date().getFullYear(), "Ano não pode ser futuro")
+    .max(new Date().getFullYear(), "O ano não pode estar no futuro")
     .optional()
     .nullable(),
   goal: z.string().max(500, "Objetivo muito longo").optional(),
@@ -110,7 +110,7 @@ export const patientInitialsSchema = z
   .string()
   .trim()
   .max(4, "Iniciais devem ter no máximo 4 caracteres")
-  .regex(/^[A-Z\.]+$/i, "Iniciais devem conter apenas letras e pontos")
+  .regex(/^[A-Z\.]+$/i, "Use só letras e pontos nas iniciais")
   .optional()
   .nullable();
 

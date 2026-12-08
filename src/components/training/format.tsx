@@ -31,16 +31,24 @@ export function effortText(e: Effort) {
 }
 
 export function weeklySetsByMuscle(sessions: TrainingSession[], timesPerWeek: Record<string, number>) {
-  const m = new Map<string, number>();
+  const m = new Map<string, [string, number]>();
   for (const s of sessions) {
     const f = timesPerWeek[s.id] ?? 1;
     for (const it of s.items) {
       const ex = EXERCISE_BY_ID.get(it.exerciseId);
       if (!ex) continue;
-      for (const mu of ex.primaryMuscles) m.set(mu, (m.get(mu) ?? 0) + it.dose.sets * f);
+      const seen = new Set<string>();
+      for (const raw of ex.primaryMuscles) {
+        const mu = raw.trim();
+        const key = mu.toLocaleLowerCase("pt-BR");
+        if (!mu || seen.has(key)) continue;
+        seen.add(key);
+        const label = mu.charAt(0).toLocaleUpperCase("pt-BR") + mu.slice(1);
+        m.set(key, [m.get(key)?.[0] ?? label, (m.get(key)?.[1] ?? 0) + it.dose.sets * f]);
+      }
     }
   }
-  return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
+  return Array.from(m.values()).sort((a, b) => b[1] - a[1]);
 }
 
 export function ItemSummary({ item, showPrivate = false }: { item: PrescribedExercise; showPrivate?: boolean }) {
@@ -55,6 +63,8 @@ export function ItemSummary({ item, showPrivate = false }: { item: PrescribedExe
       </p>
       {item.cues && <p className="text-sm text-theme-muted">{item.cues}</p>}
       {item.rangeNote && <p className="text-sm text-theme-muted">Amplitude: {item.rangeNote}</p>}
+      {item.adaptation && <p className="text-sm text-theme-muted">Adaptação: {item.adaptation}</p>}
+      {showPrivate && item.progression && <p className="text-sm text-theme-muted">Progressão: {item.progression}</p>}
       {showPrivate && item.privateNote && <p className="text-sm italic text-theme-muted">Nota privada: {item.privateNote}</p>}
     </div>
   );

@@ -233,7 +233,7 @@ export default function CatalogDetail({ repo, actor, exercise, favorite, onToggl
             ) : (
               <p className="text-sm text-theme-muted">
                 {exercise.source === "wger"
-                  ? "A fonte registra músculos principais e secundários. Isso não equivale a uma análise biomecânica (agonistas, sinergistas e estabilizadores), que ainda não foi revisada para esta ficha."
+                  ? "A fonte lista músculos principais e secundários. Isso não é uma análise biomecânica (agonistas, sinergistas e estabilizadores), que ainda não foi feita para esta ficha."
                   : "Músculos informados no cadastro."}{" "}
                 O mapa mostra regiões, não músculos isolados.
               </p>
@@ -274,10 +274,10 @@ export default function CatalogDetail({ repo, actor, exercise, favorite, onToggl
             Dados do exercício: <a href="https://wger.de/" target="_blank" rel="noopener noreferrer" className="underline">wger.de</a>
             {exercise.license && <>, licença {exercise.license_url ? <a href={exercise.license_url} target="_blank" rel="noopener noreferrer license" className="underline">{exercise.license}</a> : exercise.license}</>}
             {exercise.authors.length > 0 && <>. Autoria: {exercise.authors.join(", ")}</>}.
-            {!exercise.is_active && " Este exercício saiu da fonte; a ficha fica guardada para os treinos que o usam."}
+            {!exercise.is_active && " Este exercício saiu da fonte. A ficha continua guardada para os treinos que o usam."}
           </p>
         ) : (
-          <p className="text-sm text-theme-muted">{mine ? "Cadastrado por você." : "Cadastrado por um professor e disponibilizado pelo administrador."}</p>
+          <p className="text-sm text-theme-muted">{mine ? "Cadastrado por você." : "Cadastrado por um professor e liberado para todos pelo administrador."}</p>
         )}
       </Section>
 

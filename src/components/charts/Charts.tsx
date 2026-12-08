@@ -36,7 +36,7 @@ export function TimeLine({ points, yMin, yMax, unit, label, color = "rgb(var(--c
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} style={{ stroke: "rgb(var(--chart-grid))" }} strokeDasharray={t === yMin ? undefined : "3 4"} />
-                <text x={P.l - 8} y={y(t) + 4} textAnchor="end" fontSize={12} className="tabular" style={{ fill: "rgb(var(--text-secondary))" }}>{Number.isInteger(t) ? t : t.toFixed(1)}</text>
+                <text x={P.l - 8} y={y(t) + 4} textAnchor="end" fontSize={12} className="tabular" style={{ fill: "rgb(var(--text-secondary))" }}>{t.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</text>
               </g>
             ))}
             <polyline points={points.map((p, i) => `${x(ts[i])},${y(p.value)}`).join(" ")} fill="none" style={{ stroke: color }} strokeWidth={2} strokeDasharray="5 4" />
@@ -48,7 +48,7 @@ export function TimeLine({ points, yMin, yMax, unit, label, color = "rgb(var(--c
               </g>
             ))}
             <text x={P.l} y={H - 8} fontSize={12} style={{ fill: "rgb(var(--text-secondary))" }}>{formatDateBR(points[0].date)}</text>
-            <text x={W - P.r} y={H - 8} fontSize={12} textAnchor="end" style={{ fill: "rgb(var(--text-secondary))" }}>{formatDateBR(points[points.length - 1].date)}</text>
+            {points[points.length - 1].date !== points[0].date && <text x={W - P.r} y={H - 8} fontSize={12} textAnchor="end" style={{ fill: "rgb(var(--text-secondary))" }}>{formatDateBR(points[points.length - 1].date)}</text>}
           </svg>
           {hover !== null && (
             <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 rounded-control border border-theme-border bg-theme-raised px-3 py-1.5 text-sm shadow-card" role="status">

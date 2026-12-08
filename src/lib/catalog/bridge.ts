@@ -19,7 +19,7 @@ export function getCatalogRepo(): CatalogRepo {
 export const isCatalogId = (id: string) => id.startsWith("wger-") || id.startsWith("cx-");
 
 const PRECAUTION =
-  "Ficha do catálogo ampliado: confira execução, amplitude e carga antes de prescrever. Ajuste a dose à avaliação e à tolerância do aluno; registre sintomas à parte do esforço.";
+  "Ficha do catálogo ampliado. Confira execução, amplitude e carga antes de prescrever. Ajuste a dose à avaliação e ao que o aluno tolera, e anote os sintomas separados do esforço.";
 
 export function toExerciseCard(e: CatalogExercise, ed: CatalogEditorial | null = null): ExerciseCard {
   const cardio = e.category === "Cardio";

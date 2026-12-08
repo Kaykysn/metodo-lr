@@ -17,6 +17,7 @@ import { evaluateTriage } from "@/lib/domain/triage";
 import CatalogPicker from "@/components/catalog/CatalogPicker";
 import AssessmentHints from "./AssessmentHints";
 import { itemName, useCatalogHydration } from "@/lib/catalog/bridge";
+import { AREA_LABEL, PILATES_MODALITIES } from "@/lib/domain/professional-areas";
 
 function move<T>(arr: T[], i: number, d: -1 | 1) {
   const j = i + d;
@@ -145,6 +146,11 @@ function PrescriptionEditor({ item, onChange, assessment }: { item: PrescribedEx
       <div className="sm:col-span-2">
         <Field label="Progressão" htmlFor={`pr-${id}`}>
           <input id={`pr-${id}`} className={inputClass} value={item.progression} onChange={(e) => onChange({ ...item, progression: e.target.value })} />
+        </Field>
+      </div>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <Field label="Adaptação (visível ao aluno)" htmlFor={`ad-${id}`} hint="Ajuste para este aluno: apoio, amplitude, mola mais leve, troca de posição.">
+          <input id={`ad-${id}`} className={inputClass} maxLength={300} value={item.adaptation ?? ""} onChange={(e) => onChange({ ...item, adaptation: e.target.value || undefined })} />
         </Field>
       </div>
       <div className="sm:col-span-2">
@@ -382,7 +388,7 @@ export default function PlanEditor({ initial, assessment }: { initial: TrainingP
   if (v.status !== "draft") {
     return (
       <Panel className="p-6">
-        <p className="font-semibold">A versão {v.number} já foi {v.status === "published" ? "disponibilizada" : "aprovada"} e não pode ser editada.</p>
+        <p className="font-semibold">A versão {v.number} já foi {v.status === "published" ? "liberada" : "aprovada"} e não pode ser editada.</p>
         <p className="mt-1 text-theme-muted">Para mudar o treino, crie uma nova versão na página do treino.</p>
         <ButtonLink className="mt-4" href={`/app/treinos/${plan.id}`} variant="secondary">Voltar ao treino</ButtonLink>
       </Panel>
@@ -411,6 +417,7 @@ export default function PlanEditor({ initial, assessment }: { initial: TrainingP
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="caution">Rascunho v{v.number}</Badge>
+          <Badge>{plan.area ? AREA_LABEL[plan.area] : "Sem classificação"}</Badge>
           {v.manualDraft && <Badge>Rascunho manual: não é sugestão individualizada validada</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -473,6 +480,16 @@ export default function PlanEditor({ initial, assessment }: { initial: TrainingP
                     <input id="sn" className={inputClass} value={s.name} onChange={(e) => setSession({ name: e.target.value })} />
                   </Field>
                 </div>
+                {plan.area === "pilates" && (
+                  <div className="w-44">
+                    <Field label="Modalidade" htmlFor="smod">
+                      <select id="smod" className={inputClass} value={s.modality ?? ""} onChange={(e) => setSession({ modality: e.target.value || undefined })}>
+                        <option value="">Não definida</option>
+                        {PILATES_MODALITIES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                      </select>
+                    </Field>
+                  </div>
+                )}
                 <Button variant="ghost" onClick={() => { const c = { ...JSON.parse(JSON.stringify(s)), id: newId("ss"), name: `${s.name} (cópia)` } as TrainingSession; c.items = c.items.map((i) => ({ ...i, id: newId("px") })); mutate([...sessions, c]); setActive(c.id); }}>
                   <Copy className="h-4 w-4" aria-hidden="true" /> Duplicar
                 </Button>
@@ -535,7 +552,7 @@ export default function PlanEditor({ initial, assessment }: { initial: TrainingP
                             <button type="button" aria-label={`Descer ${name}`} disabled={i === s.items.length - 1} onClick={() => setSession({ items: move(s.items, i, 1) })} className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-theme-border disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
                             <button type="button" aria-label={`Substituir ${name}`} onClick={() => { setReplacing(it.id); setMobileTab("biblioteca"); }} className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-theme-border"><Repeat2 className="h-4 w-4" /></button>
                             <button type="button" aria-label={`Remover ${name}`} onClick={() => {
-                              if (window.confirm(`Remover ${name} desta sessão? A remoção só vale depois de salvar o rascunho; versões aprovadas continuam no histórico.`)) setSession({ items: s.items.filter((x) => x.id !== it.id) });
+                              if (window.confirm(`Remover ${name} desta sessão? Só vale depois de salvar o rascunho. As versões aprovadas continuam no histórico.`)) setSession({ items: s.items.filter((x) => x.id !== it.id) });
                             }} className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-theme-border hover:text-status-danger-fg"><Trash2 className="h-4 w-4" /></button>
                           </div>
                         </div>
@@ -551,6 +568,11 @@ export default function PlanEditor({ initial, assessment }: { initial: TrainingP
                   <strong className="tabular text-theme-text">≈ {est.minutes} min</strong> — {est.basis}
                 </p>
               )}
+              <div className="mt-4 border-t border-theme-border pt-4">
+                <Field label="Observações da sessão (visíveis ao aluno)" htmlFor="snotes" hint="Aquecimento, ordem, cuidados gerais, o que observar nesta sessão.">
+                  <textarea id="snotes" className={ta} maxLength={1000} value={s.notes ?? ""} onChange={(e) => setSession({ notes: e.target.value || undefined })} />
+                </Field>
+              </div>
             </Panel>
           )}
         </section>

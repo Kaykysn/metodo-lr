@@ -12,8 +12,8 @@ export const ROLE_LABEL: Record<Role, string> = {
   pe_student: "Estudante de Educação Física",
   practitioner: "Aluno(a) praticante",
   admin: "Administração",
-  student: "Estudante (cadastro anterior — revisar papel)",
-  postgraduate: "Pós-graduação (cadastro anterior — revisar papel)",
+  student: "Estudante (cadastro antigo, revisar o tipo de conta)",
+  postgraduate: "Pós-graduação (cadastro antigo, revisar o tipo de conta)",
   physiotherapist: "Fisioterapeuta (cadastro anterior)",
 };
 

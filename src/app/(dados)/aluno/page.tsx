@@ -13,6 +13,7 @@ import { itemName } from "@/lib/catalog/bridge";
 import { doseText, resistanceText, effortText } from "@/components/training/format";
 import type { ExecutionLog, PrescribedExercise } from "@/lib/domain/types";
 import { newId } from "@/lib/domain/plans";
+import { AREA_LABEL, PILATES_MODALITIES } from "@/lib/domain/professional-areas";
 
 type Row = { done: boolean; reps: number | null; seconds: number | null; kg: number | null };
 
@@ -26,7 +27,17 @@ function modalityOf(it: PrescribedExercise): ExecutionLog["modality"] {
 export default function AlunoPage() {
   const { repo, actor, revision, bump, mode } = useData();
   const plans = useAsync(() => repo.listPlans(actor), [repo, actor, revision]);
-  const view = useMemo(() => (plans.data?.[0] ? practitionerView(plans.data[0], actor) : null), [plans.data, actor]);
+  const fichas = useMemo(
+    () => (plans.data ?? []).flatMap((p) => {
+      const v = practitionerView(p, actor);
+      return v ? [{ plan: p, view: v }] : [];
+    }),
+    [plans.data, actor],
+  );
+  const [planId, setPlanId] = useState<string>("");
+  const ficha = fichas.find((f) => f.plan.id === planId) ?? fichas[0];
+  const view = ficha?.view ?? null;
+  const fichaLabel = (p: (typeof fichas)[number]["plan"]) => (p.area ? AREA_LABEL[p.area] : "Treino");
   const [sessionId, setSessionId] = useState<string>("");
   const session = view?.sessions.find((s) => s.id === sessionId) ?? view?.sessions[0];
   const [rows, setRows] = useState<Record<string, Row[]>>({});
@@ -83,25 +94,43 @@ export default function AlunoPage() {
           </InfoNote>
         )}
         {actor.role !== "practitioner" ? (
-          <EmptyState title="Área do aluno praticante">Aqui o aluno vê apenas o treino disponibilizado pelo professor e registra o que fez.</EmptyState>
+          <EmptyState title="Área do aluno praticante">Aqui o aluno vê só o treino que o professor liberou e anota o que fez.</EmptyState>
         ) : plans.status === "loading" ? (
           <Loading />
         ) : plans.status === "error" ? (
           <ErrorNote>{plans.error}</ErrorNote>
         ) : !view ? (
-          <EmptyState title="Ainda não há treino disponível">Seu professor ainda não disponibilizou um treino.</EmptyState>
+          <EmptyState title="Ainda não há treino disponível">Seu professor ainda não liberou um treino.</EmptyState>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="lr-app-title text-2xl font-bold">Treino de hoje</h1>
               {mode === "demo" && <DemoBadge />}
             </div>
+            {fichas.length > 1 ? (
+              <div role="tablist" aria-label="Ficha" className="grid gap-2 sm:grid-cols-2">
+                {fichas.map((f) => (
+                  <button key={f.plan.id} role="tab" type="button" aria-selected={f.plan.id === ficha?.plan.id} onClick={() => { setPlanId(f.plan.id); setSessionId(""); setRows({}); setMsg(null); }} className={`min-h-[56px] rounded-control border px-4 py-2 text-left ${f.plan.id === ficha?.plan.id ? "border-theme-teal bg-theme-teal-subtle" : "border-theme-border"}`}>
+                    <span className="block text-xs font-bold uppercase tracking-wide text-theme-muted">{fichaLabel(f.plan)}</span>
+                    <span className="block font-semibold">{f.plan.title}</span>
+                  </button>
+                ))}
+              </div>
+            ) : ficha ? (
+              <p className="text-[15px] text-theme-muted"><span className="font-semibold text-theme-text">{fichaLabel(ficha.plan)}</span> · {ficha.plan.title}</p>
+            ) : null}
             {view.sessions.length > 1 && (
               <div role="tablist" aria-label="Sessão" className="flex gap-1">
                 {view.sessions.map((s) => (
                   <button key={s.id} role="tab" type="button" aria-selected={s.id === session?.id} onClick={() => setSessionId(s.id)} className={`min-h-[44px] rounded-control border px-4 text-sm font-semibold ${s.id === session?.id ? "border-theme-teal bg-theme-teal-subtle" : "border-theme-border"}`}>Sessão {s.name}</button>
                 ))}
               </div>
+            )}
+            {(session?.modality || session?.notes) && (
+              <InfoNote>
+                {session.modality && <span className="font-semibold">{PILATES_MODALITIES.find((m) => m.id === session.modality)?.label ?? session.modality}. </span>}
+                {session.notes && <span className="whitespace-pre-line">{session.notes}</span>}
+              </InfoNote>
             )}
             {session?.items.map((it, idx) => {
               const effort = effortText(it.effort);
@@ -111,6 +140,7 @@ export default function AlunoPage() {
                   <h2 className="text-lg font-semibold">{itemName(it)}</h2>
                   <p className="tabular text-[15px]">{doseText(it.dose)} · {resistanceText(it.resistance)}{effort && ` · ${effort}`}{it.restSeconds !== null && ` · descanso ${it.restSeconds} s`}</p>
                   {it.cues && <p className="mt-1 text-[15px] text-theme-muted">{it.cues}</p>}
+                  {it.adaptation && <p className="mt-1 text-[15px] text-theme-muted">Adaptação: {it.adaptation}</p>}
                   <table className="mt-3 w-full text-left text-[15px]">
                     <caption className="sr-only">Registro das séries de {itemName(it)}</caption>
                     <thead className="text-sm text-theme-muted"><tr><th scope="col">Série</th><th scope="col">{it.dose.kind === "time" ? "Segundos" : "Repetições"}</th>{it.resistance.kind === "external_kg" && <th scope="col">Carga (kg)</th>}<th scope="col">Feita</th></tr></thead>

@@ -8,7 +8,8 @@ import { useData } from "@/components/providers/DataProvider";
 import { can } from "@/lib/domain/roles";
 import { useStageTransition } from "@/components/motion/StageTransition";
 import { Button, Panel, RequiredLegend } from "@/components/ui/primitives";
-import { StepComplaint, StepEssentials, StepFunctional, StepSafety, StepSynthesis } from "./Steps";
+import { StepComplaint, StepComposition, StepEssentials, StepFunctional, StepSafety, StepSynthesis } from "./Steps";
+import { compositionOf, hasCompositionData } from "@/lib/domain/body-composition";
 import AssessmentReview from "./AssessmentReview";
 import { readTabDraft, writeTabDraft } from "@/lib/tab-drafts";
 
@@ -17,6 +18,7 @@ const STEPS = [
   { key: "safety", title: "Histórico e triagem", desc: "Segurança antes de planejar" },
   { key: "complaint", title: "Queixa e mapa corporal", desc: "Sintomas, sono e atividades" },
   { key: "functional", title: "Avaliação funcional", desc: "Testes e medidas registrados" },
+  { key: "composition", title: "Composição corporal", desc: "Bioimpedância ou dobras, com as condições da medição" },
   { key: "synthesis", title: "Síntese e metas", desc: "Metas e próximos passos" },
   { key: "review", title: "Revisão", desc: "Resultado e rascunho de treino" },
 ] as const;
@@ -26,10 +28,11 @@ type SaveState = { kind: "idle" } | { kind: "dirty" } | { kind: "saving" } | { k
 export default function AssessmentFlow({ initial, trainee }: { initial: Assessment; trainee: Trainee }) {
   const { repo, actor } = useData();
   const router = useRouter();
-  const [a, setA] = useState<Assessment>(initial);
-  const stepKey = `avaliacao-passo:${initial.id}`;
-  const [step, setStep] = useState(() => Math.min(Math.max(readTabDraft<number>(stepKey, "") ?? 0, 0), STEPS.length - 1));
-  useEffect(() => writeTabDraft(stepKey, "", step), [stepKey, step]);
+  const [a, setA] = useState<Assessment>(() => ({ ...initial, blocks: { ...initial.blocks, composition: compositionOf(initial.blocks) } }));
+  const stepKey = `avaliacao-etapa:${initial.id}`;
+  const [step, setStep] = useState(() => Math.max(0, STEPS.findIndex((s) => s.key === readTabDraft<string>(stepKey, ""))));
+  useEffect(() => writeTabDraft(stepKey, "", STEPS[step].key), [stepKey, step]);
+  const current = STEPS[step].key;
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
   const pending = useRef(false);
   const readOnly = !can(actor.role, "assessment.write");
@@ -114,6 +117,7 @@ export default function AssessmentFlow({ initial, trainee }: { initial: Assessme
       Object.keys(b.safety.answers).length >= 7,
       b.complaint.hasComplaint.state !== "unanswered",
       b.functional.tests.length > 0 || b.functional.sitToStandDifficulty.state !== "unanswered",
+      hasCompositionData(compositionOf(b)),
       b.synthesis.goals.some((g) => g.trim()),
       a.status === "completed",
     ];
@@ -166,18 +170,19 @@ export default function AssessmentFlow({ initial, trainee }: { initial: Assessme
 
         <div ref={panelRef}>
           <Panel className="p-5 sm:p-7">
-            {step < 5 && <div className="mb-5"><RequiredLegend /></div>}
-            {step === 0 && <StepEssentials b={a.blocks.essentials} set={patch("essentials")} ro={readOnly} />}
-            {step === 1 && <StepSafety b={a.blocks.safety} set={patch("safety")} ro={readOnly} />}
-            {step === 2 && <StepComplaint b={a.blocks.complaint} set={patch("complaint")} ro={readOnly} />}
-            {step === 3 && <StepFunctional b={a.blocks.functional} set={patch("functional")} ro={readOnly} date={a.date} />}
-            {step === 4 && <StepSynthesis b={a.blocks.synthesis} set={patch("synthesis")} ro={readOnly} />}
-            {step === 5 && (
+            {current !== "review" && current !== "composition" && <div className="mb-5"><RequiredLegend /></div>}
+            {current === "essentials" && <StepEssentials b={a.blocks.essentials} set={patch("essentials")} ro={readOnly} />}
+            {current === "safety" && <StepSafety b={a.blocks.safety} set={patch("safety")} ro={readOnly} />}
+            {current === "complaint" && <StepComplaint b={a.blocks.complaint} set={patch("complaint")} ro={readOnly} />}
+            {current === "functional" && <StepFunctional b={a.blocks.functional} set={patch("functional")} ro={readOnly} date={a.date} />}
+            {current === "composition" && <StepComposition b={compositionOf(a.blocks)} set={patch("composition")} ro={readOnly} date={a.date} />}
+            {current === "synthesis" && <StepSynthesis b={a.blocks.synthesis} set={patch("synthesis")} ro={readOnly} />}
+            {current === "review" && (
               <AssessmentReview
                 assessment={a}
                 trainee={trainee}
                 onComplete={complete}
-                onGoTo={go}
+                onGoTo={(key) => go(STEPS.findIndex((s) => s.key === key))}
                 onDraftCreated={(planId) => router.push(`/app/treinos/${planId}/editar`)}
               />
             )}

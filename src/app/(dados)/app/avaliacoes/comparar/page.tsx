@@ -10,6 +10,7 @@ import { FeatureGate } from "@/components/subscription/PlanNotices";
 import { compareAssessments, type CompareLine } from "@/lib/domain/assessment-compare";
 import { regionLabel } from "@/components/assessment/AnatomyMap";
 import type { Assessment } from "@/lib/domain/types";
+import { comparabilityWarning, compositionOf, conditionDifferences } from "@/lib/domain/body-composition";
 
 export default function CompararPage() {
   return (
@@ -44,6 +45,8 @@ function Comparar() {
   const B = list.find((x) => x.id === bId);
   const lines = A && B && A.id !== B.id ? compareAssessments(A, B, regionLabel) : [];
   const sections = Array.from(new Set(lines.map((l) => l.section)));
+  const compWarning = lines.length ? comparabilityWarning(compositionOf(A!.blocks), compositionOf(B!.blocks)) : null;
+  const condDiff = lines.length ? conditionDifferences(compositionOf(A!.blocks), compositionOf(B!.blocks)) : [];
 
   return (
     <div className="space-y-6">
@@ -71,6 +74,13 @@ function Comparar() {
               </Field>
             </Panel>
             {A && B && A.id === B.id && <InfoNote tone="caution">Escolha duas avaliações diferentes.</InfoNote>}
+            {(compWarning || condDiff.length > 0) && (
+              <InfoNote tone="caution">
+                <strong>Composição corporal:</strong> {compWarning}
+                {condDiff.length > 0 && ` Condições diferentes entre as medições: ${condDiff.join(", ")}. Isso altera o resultado da bioimpedância.`}
+              </InfoNote>
+            )}
+            {lines.length > 0 && <p className="text-sm text-theme-muted sm:hidden">No celular, arraste a tabela para o lado para ver as duas avaliações.</p>}
             {lines.length > 0 && (
               <div className="overflow-x-auto rounded-panel border border-theme-border bg-theme-primary">
                 <table className="w-full min-w-[560px] text-left text-[15px]">
@@ -99,7 +109,7 @@ function Comparar() {
                 </table>
               </div>
             )}
-            <InfoNote>Valores em negrito na segunda coluna diferem da primeira; isso não indica melhora ou piora. “Não registrado” significa que a medida não foi feita naquela avaliação, o que é diferente de zero.</InfoNote>
+            <InfoNote>O negrito na segunda coluna marca o que mudou em relação à primeira. Isso não quer dizer que melhorou ou piorou. “Não registrado” quer dizer que a medida não foi feita naquela avaliação, o que é diferente de zero.</InfoNote>
           </>
         )}
       </FeatureGate>

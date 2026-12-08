@@ -151,6 +151,12 @@ async function route(request: NextRequest, nonce: string, csp: string): Promise<
     }
   }
 
+  const areaPanel = /^\/app\/(pilates|musculacao)(\/|$)/.exec(pathname);
+  if (user && areaPanel) {
+    const { data: allowed } = await supabase.rpc("has_area", { p_area: areaPanel[1] });
+    if (allowed !== true) return NextResponse.redirect(new URL("/app/areas", request.url));
+  }
+
   if (user && isAdminRoute(pathname)) {
     if (lv?.currentLevel !== "aal2") {
       const setup = new URL("/conta/seguranca", request.url);

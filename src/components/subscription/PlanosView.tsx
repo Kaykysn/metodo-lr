@@ -37,13 +37,13 @@ export default function PlanosView({ prioritySupportReady, contactEmail }: Plano
         <h1 className="text-3xl font-bold tracking-tight sm:text-[2.6rem] sm:leading-[1.1]">Escolha o plano para sua rotina</h1>
         <p className="mt-3 text-lg text-theme-muted">Comece com 30 dias grátis. Depois, escolha como continuar.</p>
         <p className="mt-2 text-[15px] text-theme-muted">
-          Preço mensal total por profissional, sem fidelidade, taxa de implantação ou cobrança por aluno. O aluno acompanhado não paga nada para ver o treino que você disponibilizou.
+          Preço por mês, por profissional. Sem fidelidade, sem taxa de entrada e sem cobrança por aluno. O aluno não paga nada para ver o treino que você liberou.
         </p>
       </header>
 
       {returned && (
         <p role="status" className="mt-6 max-w-2xl rounded-control border border-status-caution-border bg-status-caution-bg p-3 text-[15px] text-status-caution-fg">
-          {returned === "cancelada" ? "Pagamento não concluído. Nenhuma cobrança foi feita; você pode tentar de novo quando quiser." : "A página de pagamento expirou antes da conclusão. Nenhuma cobrança foi feita; escolha o plano para abrir uma nova."}
+          {returned === "cancelada" ? "O pagamento não foi concluído e nada foi cobrado. Você pode tentar de novo quando quiser." : "A página de pagamento expirou e nada foi cobrado. Escolha o plano de novo para abrir outra."}
         </p>
       )}
 
@@ -73,7 +73,7 @@ function PlanCard({ plan, supportReady, onSelect, selected }: { plan: CatalogPla
     plan.id === "evolucao"
       ? `${formatPrice(priceDifference("essencial", "evolucao"))} a mais que o Essencial.`
       : plan.id === "completo" && supportReady
-        ? `Por mais ${formatPrice(priceDifference("evolucao", "completo"))}/mês, tenha opções ligadas à avaliação, painel completo e suporte prioritário.`
+        ? `Por mais ${formatPrice(priceDifference("evolucao", "completo"))}/mês, você ganha sugestões a partir da avaliação, o painel completo e atendimento prioritário.`
         : null;
   return (
     <article
@@ -170,7 +170,7 @@ function Confirmation({ planId, onClose }: { planId: PlanId; onClose: () => void
       </dl>
       {live && signedIn && professional ? (
         !canSubscribe ? (
-          <p className="mt-4 text-[15px] text-theme-muted">A contratação fica disponível quando o seu cadastro estiver aprovado e ativo. Veja a situação em <Link href="/conta/acesso" className="font-semibold underline">Plano e acesso</Link>.</p>
+          <p className="mt-4 text-[15px] text-theme-muted">Você poderá contratar quando o cadastro estiver aprovado e ativo. Veja como ele está em <Link href="/conta/acesso" className="font-semibold underline">Plano e acesso</Link>.</p>
         ) : subscribed ? (
           <p className="mt-4 text-[15px]">
             {access?.paidPlanId ? `Você já tem o plano ${getPlan(access.paidPlanId).name}${sub.paidThrough ? `, pago até ${formatSaoPauloDate(sub.paidThrough)}` : ""}.` : "Você já tem uma assinatura ativa."} Para trocar de plano, fale com o suporte. Detalhes em{" "}
@@ -188,7 +188,7 @@ function Confirmation({ planId, onClose }: { planId: PlanId; onClose: () => void
               <dd className="font-semibold">Cartão de crédito, renovação mensal</dd>
             </dl>
             <p className="text-theme-muted">
-              Você vai para a página de pagamento do Asaas para informar o cartão; esta plataforma não vê nem guarda os dados dele. O plano passa a valer quando o Asaas confirmar o pagamento. Dá para cancelar a renovação a qualquer momento em Plano e acesso, e o período já pago continua valendo.
+              Você informa o cartão na página de pagamento do Asaas. Nós não vemos nem guardamos os dados do cartão. O plano começa a valer quando o Asaas confirma o pagamento. Você pode cancelar a renovação quando quiser em Plano e acesso, e o período já pago continua valendo.
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={goToPayment} disabled={pay.status === "opening"} className="inline-flex min-h-[44px] items-center rounded-control bg-cta px-4 text-sm font-semibold text-cta-text hover:bg-cta-hover disabled:cursor-wait disabled:opacity-60">
@@ -210,7 +210,7 @@ function Confirmation({ planId, onClose }: { planId: PlanId; onClose: () => void
           {signedIn && professional ? (
             <div className="mt-4 space-y-3 text-[15px]">
               <p className="text-theme-muted">
-                Você pode guardar esta escolha para depois do teste. Ela não ativa plano, não cria assinatura e não autoriza cobrança; quando a contratação abrir, o preço e o início da cobrança serão mostrados antes de qualquer confirmação.
+                Você pode guardar esta escolha para depois do teste. Guardar não ativa plano, não cria assinatura e não autoriza cobrança. Quando a contratação abrir, você verá o preço e a data da primeira cobrança antes de confirmar.
               </p>
               {state.status === "saved" ? (
                 <p role="status" className="font-semibold">Escolha guardada: {plan.name}. Nenhuma cobrança foi feita.</p>
@@ -226,7 +226,7 @@ function Confirmation({ planId, onClose }: { planId: PlanId; onClose: () => void
               {mode === "demo" && <p className="text-sm text-theme-muted">Demonstração: a escolha fica só neste navegador.</p>}
             </div>
           ) : signedIn ? (
-            <p className="mt-4 text-[15px] text-theme-muted">Este perfil não contrata estes planos. O aluno praticante acessa o treino pelo professor, sem pagar assinatura própria.</p>
+            <p className="mt-4 text-[15px] text-theme-muted">Estes planos são para profissionais. O aluno vê o treino pelo acesso que o professor libera, sem pagar nada.</p>
           ) : (
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/solicitar-acesso" className="inline-flex min-h-[44px] items-center rounded-control bg-cta px-4 text-sm font-semibold text-cta-text hover:bg-cta-hover">Solicitar acesso e usar 30 dias</Link>
@@ -250,7 +250,7 @@ function Recommender() {
     <section aria-labelledby="ajuda-escolha" className="mt-14 grid gap-6 border-t border-theme-border pt-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
       <div data-scroll-reveal="left" data-scroll-distance="22">
         <h2 id="ajuda-escolha" className="text-2xl font-bold tracking-tight">Na dúvida, responda duas perguntas</h2>
-        <p className="mt-2 text-[15px] text-theme-muted">A sugestão segue só estes critérios. Você pode escolher qualquer plano que comporte seus alunos.</p>
+        <p className="mt-2 text-[15px] text-theme-muted">A sugestão usa só estas duas respostas. Você pode escolher qualquer plano que caiba no seu número de alunos.</p>
       </div>
       <form data-scroll-reveal="right" data-scroll-distance="22" className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
         <div className="space-y-1.5">
@@ -265,7 +265,7 @@ function Recommender() {
           </label>
           <label className="flex min-h-[40px] items-center gap-2.5 text-[15px]">
             <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} className="h-5 w-5 accent-[rgb(var(--accent-teal))]" />
-            Opções ligadas à avaliação ou painel de volume e adesão
+            Sugestões a partir da avaliação ou painel de volume e adesão
           </label>
         </fieldset>
         <p role="status" aria-live="polite" className="text-[15px] sm:col-span-2">
@@ -288,7 +288,7 @@ function Comparison({ supportReady }: { supportReady: boolean }) {
   return (
     <section aria-labelledby="comparativo" className="mt-14 border-t border-theme-border pt-10">
       <h2 data-scroll-reveal="up" data-scroll-distance="18" id="comparativo" className="text-2xl font-bold tracking-tight">Comparar recursos</h2>
-      <p data-scroll-reveal="fade" className="mt-2 text-[15px] text-theme-muted">As diferenças vêm primeiro. Triagem, segurança e acesso ao próprio histórico estão em todos os planos.</p>
+      <p data-scroll-reveal="fade" className="mt-2 text-[15px] text-theme-muted">As diferenças aparecem primeiro. Triagem, segurança e acesso ao seu histórico estão em todos os planos.</p>
       <div data-scroll-reveal="up" data-scroll-distance="20" data-scroll-delay="60" className="mt-6 w-full max-w-full overflow-x-auto rounded-panel border border-theme-border bg-theme-primary">
         <table className="w-full min-w-[620px] text-left text-[15px]">
           <caption className="sr-only">Comparativo dos planos Essencial, Evolução e Completo</caption>
@@ -331,7 +331,7 @@ function Comparison({ supportReady }: { supportReady: boolean }) {
         </table>
       </div>
       <p className="mt-3 text-sm text-theme-muted">
-        “Completo” é o conjunto de recursos desta tabela, não inclui cursos, mentorias ou recursos futuros. O suporte é de uso do sistema: não inclui atendimento clínico, prescrição, consultoria individual nem revisão de casos.
+        “Completo” quer dizer os recursos desta tabela. Não inclui cursos, mentorias nem recursos que ainda vão existir. O suporte tira dúvidas sobre o uso do sistema. Ele não faz atendimento clínico, prescrição, consultoria nem revisão de casos.
       </p>
     </section>
   );
@@ -339,14 +339,14 @@ function Comparison({ supportReady }: { supportReady: boolean }) {
 
 function PlanFaq({ contactEmail, supportReady }: { contactEmail: string | null; supportReady: boolean }) {
   const faqs: { q: string; a: React.ReactNode }[] = [
-    { q: "Como funcionam os 30 dias grátis?", a: "Começam no seu primeiro acesso depois da aprovação, não no cadastro. Durante o teste você usa os recursos de software do Completo, com até 100 alunos ativos. Não pedimos cartão, e escolher um plano não reinicia nem estende o teste." },
-    { q: "O que conta como aluno ativo?", a: "Cada pessoa acompanhada que não está arquivada. Avaliações, sessões e versões de treino não contam. Arquivar não apaga nada e você pode reativar quando houver vaga no plano." },
-    { q: "O que acontece com meu histórico se eu mudar de plano ou o teste acabar?", a: "Nada é apagado. Registros feitos no teste ou num plano maior continuam disponíveis para consulta; o que muda são as ações novas. O treino já disponibilizado continua visível para o aluno." },
-    { q: "Preciso de mais de 100 alunos ativos.", a: contactEmail ? <>Nenhum plano atual atende esse volume. Escreva para <a className="font-semibold underline" href={`mailto:${contactEmail}`}>{contactEmail}</a> para conversar.</> : "Nenhum plano atual atende esse volume, e o canal comercial para esse caso ainda está sendo definido." },
-    { q: "Como é o suporte?", a: supportReady ? "Todos os planos têm ajuda de uso e canal para problemas de acesso e cobrança. No Completo, o atendimento de uso do sistema é prioritário, por canal escrito, em dias úteis." : "Todos os planos têm ajuda de uso e canal para problemas de acesso e cobrança. O suporte prioritário do Completo ainda está em preparação e só será oferecido quando o canal estiver funcionando." },
+    { q: "Como funcionam os 30 dias grátis?", a: "Eles começam no seu primeiro acesso depois da aprovação, não no cadastro. No teste, você usa tudo o que o Completo tem, com até 100 alunos ativos. Não pedimos cartão. Escolher um plano não reinicia nem aumenta o teste." },
+    { q: "O que conta como aluno ativo?", a: "Cada aluno que não está arquivado. Avaliações, sessões e versões de treino não contam. Arquivar não apaga nada, e você pode reativar o aluno quando houver vaga no plano." },
+    { q: "O que acontece com meu histórico se eu mudar de plano ou o teste acabar?", a: "Nada é apagado. Tudo o que você registrou no teste ou num plano maior continua disponível para consulta. O que muda é o que dá para fazer daqui em diante. O aluno continua vendo o treino que já foi liberado." },
+    { q: "Preciso de mais de 100 alunos ativos.", a: contactEmail ? <>Nenhum plano atende esse número por enquanto. Escreva para <a className="font-semibold underline" href={`mailto:${contactEmail}`}>{contactEmail}</a> para conversar.</> : "Nenhum plano atende esse número por enquanto. O contato comercial para esses casos ainda está sendo definido." },
+    { q: "Como é o suporte?", a: supportReady ? "Todos os planos têm ajuda para usar o sistema e contato para problemas de acesso e cobrança. No Completo, suas dúvidas de uso são respondidas primeiro, por escrito, em dias úteis." : "Todos os planos têm ajuda para usar o sistema e contato para problemas de acesso e cobrança. O atendimento prioritário do Completo ainda está sendo preparado e só começa quando estiver funcionando." },
     BILLING_ENABLED
-      ? { q: "Como funciona a contratação?", a: "Escolha o plano e confirme na página de pagamento do Asaas, com cartão de crédito. A mensalidade renova todo mês até você cancelar. Se ainda estiver no teste, a primeira cobrança fica para o fim dele. Cancelar interrompe a renovação e mantém o período já pago." }
-      : { q: "Já posso contratar?", a: "Ainda não. A contratação será aberta em breve; nenhuma cobrança é feita nesta página. Quando abrir, o valor, a recorrência e a data da primeira cobrança aparecerão antes de qualquer confirmação." },
+      ? { q: "Como funciona a contratação?", a: "Escolha o plano e pague com cartão de crédito na página do Asaas. A mensalidade renova todo mês até você cancelar. Se ainda estiver no teste, a primeira cobrança só acontece quando ele acabar. Cancelar para a renovação, e o período já pago continua valendo." }
+      : { q: "Já posso contratar?", a: "Ainda não. A contratação abre em breve, e esta página não cobra nada. Quando abrir, você verá o valor, a frequência e a data da primeira cobrança antes de confirmar." },
   ];
   return (
     <section aria-labelledby="duvidas-planos" className="mt-14 grid gap-8 border-t border-theme-border pt-10 lg:grid-cols-[0.7fr_1.3fr]">

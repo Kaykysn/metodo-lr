@@ -157,7 +157,7 @@ const actor = (id: string) => DEMO_ACTORS.find((a) => a.id === id)!;
     const repo = new DemoRepository(new MemStorage() as unknown as Storage);
     assert.equal((await repo.listTrainees(pract)).length, 0);
     const plans = await repo.listPlans(pract);
-    assert.ok(plans.length === 1 && plans[0].traineeId === "tr_0142");
+    assert.ok(plans.length === 2 && plans.every((p) => p.traineeId === "tr_0142"), "fichas de Pilates e de Musculação do próprio aluno");
     assert.equal((await repo.listAssessments(pract)).length, 0, "aluno não lê avaliações/hipóteses");
   });
   await test("Administração não lê dados de saúde", async () => {

@@ -102,7 +102,7 @@ export default function AddToPlan({ exercise }: { exercise: ExerciseCard }) {
         </Field>
       </div>
       {plan && latest(plan).status !== "draft" && (
-        <p className="text-sm text-theme-muted">A versão atual já foi aprovada ou publicada. O exercício entra numa nova versão em rascunho; o aluno só vê depois da sua aprovação.</p>
+        <p className="text-sm text-theme-muted">A versão atual já foi aprovada ou liberada. O exercício entra numa nova versão em rascunho, e o aluno só vê depois que você aprovar.</p>
       )}
       {traineeId && plans && plans.length === 0 && (
         <p className="text-sm text-theme-muted">

@@ -13,6 +13,7 @@ import { DemoSubscriptionStore, SupabaseSubscriptionStore, type SubscriptionSnap
 import { resolveCommercialAccess, type AdminStatus, type CommercialAccess, type PlanIntent, type SubscriptionRecord, type TrialWindow } from "@/lib/subscription/entitlements";
 import { commercialInputsFor, isDemoScenario, type DemoScenario } from "@/lib/subscription/simulation";
 import type { PlanId } from "@/lib/subscription/catalog";
+import type { AreaAccess } from "@/lib/domain/professional-areas";
 
 export interface CommercialState {
   access: CommercialAccess | null;
@@ -39,6 +40,7 @@ interface DataContextValue {
   revision: number;
   bump: () => void;
   reloadSession: () => Promise<void>;
+  areas: AreaAccess | null;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -201,10 +203,28 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const inp = commercialInputsFor({ mode: "demo", scenario, real: { trial: { startedAt: null, expiresAt: null }, subscription: null }, nowMs: now });
     const pro = resolveCommercialAccess({ role: "teacher", adminStatus: "active", trial: inp.trial, subscription: inp.subscription, nowMs: now });
     repo.guard = {
-      canCreate: () => (pro.canCreate ? null : "Teste encerrado (simulação): o acesso está em modo de consulta. Nada foi apagado; veja os planos em Conta e acesso."),
+      canCreate: () => (pro.canCreate ? null : "Teste encerrado (simulação). Agora dá só para consultar. Nada foi apagado. Veja os planos em Plano e acesso."),
       activeLimit: () => pro.traineeLimit,
     };
   }, [repo, scenario]);
+
+  const [areas, setAreas] = useState<AreaAccess | null>(null);
+  const professional = actor.role !== "practitioner" && actor.role !== "admin" && actor.id !== NOBODY.id;
+  useEffect(() => {
+    if (!mounted || !professional) {
+      setAreas(null);
+      return;
+    }
+    let alive = true;
+    repo
+      .getAreaAccess(actor)
+      .then((a) => alive && setAreas((prev) => (prev && JSON.stringify(prev) === JSON.stringify(a) ? prev : a)))
+      .catch(() => alive && setAreas({ areas: [], unclassified: false }));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repo, actor.id, professional, mounted, revision]);
 
   const recordPlanIntent = useCallback(
     async (planId: PlanId) => {
@@ -233,8 +253,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       revision,
       bump,
       reloadSession,
+      areas,
     }),
-    [repo, actor, session, setDemoActor, resetDemo, signOut, commercial, setDemoScenario, recordPlanIntent, revision, bump, reloadSession, mounted]
+    [repo, actor, session, setDemoActor, resetDemo, signOut, commercial, setDemoScenario, recordPlanIntent, revision, bump, reloadSession, mounted, areas]
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

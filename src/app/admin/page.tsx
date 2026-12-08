@@ -6,6 +6,7 @@ import CatalogAdminPanel from "@/components/catalog/CatalogAdminPanel";
 import React, { useCallback, useEffect, useState } from "react";
 import { loadAccounts, loadAudit, runAdminAction, type AdminAction } from "@/lib/data/admin-api";
 import AccessRequestsPanel from "@/components/admin/AccessRequestsPanel";
+import AreaRequestsPanel from "@/components/admin/AreaRequestsPanel";
 import Link from "next/link";
 import {
   INITIAL_DEMO_USERS,
@@ -201,6 +202,8 @@ export default function AdminPage() {
             Na demonstração não há pedidos reais. Com o servidor configurado, os pedidos de acesso aparecem aqui com nome e e-mail.
           </p>
         )}
+
+        <AreaRequestsPanel />
 
         <h2 className="text-lg font-bold text-theme-text">Contas</h2>
 

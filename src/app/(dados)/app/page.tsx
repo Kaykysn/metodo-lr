@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClipboardList, Dumbbell, Users } from "lucide-react";
 import { useAsync, useData } from "@/components/providers/DataProvider";
-import { ButtonLink, DemoBadge, EmptyState, ErrorNote, Loading, Panel, formatDateBR, Badge } from "@/components/ui/primitives";
+import { ButtonLink, DemoBadge, EmptyState, ErrorNote, InfoNote, Loading, Panel, formatDateBR, Badge } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { latest, published } from "@/lib/domain/plans";
 import { can } from "@/lib/domain/roles";
+import { AREA_LABEL, AREA_PATH } from "@/lib/domain/professional-areas";
 
 export default function OverviewPage() {
-  const { repo, actor, revision, mode } = useData();
+  const { repo, actor, revision, mode, areas } = useData();
+  const myAreas = useAsync(async () => (actor.role === "teacher" || actor.role === "physiotherapist" ? repo.getMyAreas(actor) : null), [repo, actor, revision]);
   const data = useAsync(async () => {
     const [trainees, assessments, plans] = await Promise.all([repo.listTrainees(actor), repo.listAssessments(actor), repo.listPlans(actor)]);
     return { trainees, assessments, plans };
@@ -24,14 +26,14 @@ export default function OverviewPage() {
   if (actor.role === "practitioner") {
     return (
       <EmptyState title="Esta é a área do professor" action={<ButtonLink href="/aluno">Ir para o meu treino</ButtonLink>}>
-        Como aluno, você acessa apenas o treino disponibilizado e o registro do que fez.
+        Como aluno, você vê só o treino que o professor liberou e anota o que fez.
       </EmptyState>
     );
   }
   if (actor.role === "admin") {
     return (
       <EmptyState title="Administração não acessa dados de saúde" action={<ButtonLink href="/admin" variant="secondary">Abrir gestão de acessos</ButtonLink>}>
-        O perfil de administração gerencia solicitações e prazos de acesso. Fichas de alunos ficam restritas aos profissionais responsáveis.
+        A administração cuida dos pedidos e dos prazos de acesso. As fichas dos alunos ficam só com os profissionais responsáveis.
       </EmptyState>
     );
   }
@@ -44,6 +46,22 @@ export default function OverviewPage() {
         badge={mode === "demo" ? <DemoBadge /> : undefined}
         actions={can(actor.role, "assessment.write") && <ButtonLink href="/app/avaliacoes/nova">Nova avaliação</ButtonLink>}
       />
+      {areas && !areas.unclassified && areas.areas.length === 0 && (
+        <InfoNote tone="caution">
+          {myAreas.data?.requests.some((r) => r.status === "pendente")
+            ? "Seu pedido de área está em análise. Enquanto isso, alunos, avaliações e treinos ficam fechados."
+            : myAreas.data?.requests.some((r) => r.status === "recusado")
+              ? "Seu pedido de área foi recusado. Veja o motivo, corrija e envie de novo."
+              : "Para começar, peça a liberação de Pilates, Musculação ou das duas."}{" "}
+          <Link href="/app/areas" className="font-semibold underline">Abrir Áreas profissionais</Link>
+        </InfoNote>
+      )}
+      {areas && areas.areas.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {areas.areas.map((a) => <ButtonLink key={a} href={AREA_PATH[a]} variant="secondary" size="sm">Painel de {AREA_LABEL[a]}</ButtonLink>)}
+          {myAreas.data?.requests.some((r) => r.status === "pendente") && <Badge tone="caution">Há pedido de área em análise</Badge>}
+        </div>
+      )}
       {data.status === "loading" && <Loading />}
       {data.status === "error" && <ErrorNote>Não foi possível carregar seus dados: {data.error}</ErrorNote>}
       {data.status === "ready" && data.data && (
@@ -103,7 +121,7 @@ export default function OverviewPage() {
                             <span className="font-semibold">{p.title}</span> <span className="text-sm text-theme-muted">{t?.code}</span>
                           </span>
                           <span className="flex gap-1.5">
-                            {published(p) && <Badge tone="success">Disponível ao aluno (v{published(p)!.number})</Badge>}
+                            {published(p) && <Badge tone="success">Liberado para o aluno (v{published(p)!.number})</Badge>}
                             {l.status === "draft" && <Badge tone="caution">Rascunho v{l.number}</Badge>}
                           </span>
                         </Link>

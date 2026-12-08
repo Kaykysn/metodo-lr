@@ -122,7 +122,7 @@ function CuratedLibrary() {
   return (
     <div className="space-y-6">
       <InfoNote>
-        O propósito de um exercício depende da pessoa, da progressão, da carga, da amplitude e do contexto clínico. As fichas descrevem contribuições musculares típicas e aguardam revisão editorial.
+        Para que um exercício serve depende da pessoa, da progressão, da carga, da amplitude e do quadro clínico. As fichas mostram os músculos que costumam trabalhar mais e ainda vão passar por revisão.
       </InfoNote>
 
       <div role="radiogroup" aria-label="Propósito" className="flex flex-wrap gap-2">

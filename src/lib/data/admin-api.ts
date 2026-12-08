@@ -77,6 +77,11 @@ export interface AccessRequest {
   invite_channel: "email" | "link" | null;
   invite_email_ok: boolean | null;
   activated_at: string | null;
+  profession?: string | null;
+  areas?: string[] | null;
+  council?: string | null;
+  registry_number?: string | null;
+  registry_uf?: string | null;
 }
 
 export type MailStatus = "ready" | "test_sender" | "not_configured";

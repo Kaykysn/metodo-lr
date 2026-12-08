@@ -47,7 +47,7 @@ export default function AssessmentHints({ assessment, exercise, item, onChange }
           {lines.map((l) => <li key={l}>{l}</li>)}
         </ul>
       )}
-      {related.length > 0 && <p className="text-theme-muted">Esta ficha envolve músculos dessa região ou de uma região vizinha. Vale observar a resposta durante e após o exercício e ajustar amplitude, carga ou a escolha, conforme a sua avaliação.</p>}
+      {related.length > 0 && <p className="text-theme-muted">Este exercício usa músculos dessa região ou de uma região vizinha. Observe como o aluno responde durante e depois, e ajuste amplitude, carga ou o próprio exercício de acordo com a sua avaliação.</p>}
       {limitation && <p><span className="font-semibold">Limitações relatadas:</span> {limitation}</p>}
       {goals.length > 0 && <p><span className="font-semibold">Metas:</span> {goals.join("; ")}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -160,7 +160,7 @@ function Musculos({ exercise }: { exercise: ExerciseCard }) {
   return (
     <>
       <p className="text-[15px]">
-        Contribuições anatômicas típicas, em termos qualitativos. O papel de cada músculo muda com a posição das articulações, o apoio e a amplitude.
+        Os músculos que costumam trabalhar, sem números. O papel de cada um muda com a posição das articulações, o apoio e a amplitude.
       </p>
       <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
         <div className="grid grid-cols-2 gap-2 sm:w-[300px]">
@@ -178,7 +178,7 @@ function Musculos({ exercise }: { exercise: ExerciseCard }) {
             <li className="flex items-center gap-2"><span aria-hidden="true" className="inline-block h-4 w-4 rounded-full border-2 border-dotted border-theme-muted" /> Estabilizador</li>
           </ul>
           <p className="text-sm text-theme-muted">
-            O mapa mostra regiões, não músculos isolados, e é um esquema vetorial provisório. A lista abaixo é a informação completa, incluindo os músculos profundos.
+            O mapa mostra regiões, não músculos isolados, e é um desenho provisório. A lista abaixo está completa, com os músculos profundos.
           </p>
         </div>
       </div>
@@ -197,7 +197,7 @@ function Musculos({ exercise }: { exercise: ExerciseCard }) {
         <p className="text-[15px]">{d.roleVariation}</p>
       </Section>
       <p className="rounded-control border border-theme-border bg-theme-secondary px-3 py-2 text-sm text-theme-muted">
-        Medidas de EMG mostram atividade elétrica nas condições de cada estudo. Afirmar que um exercício gera mais hipertrofia exige estudo de crescimento muscular, listado na aba Referências quando existir.
+        A EMG mede a atividade elétrica do músculo nas condições de cada estudo. Para dizer que um exercício faz o músculo crescer mais, é preciso um estudo de hipertrofia. Quando ele existe, aparece na aba Referências.
       </p>
     </>
   );

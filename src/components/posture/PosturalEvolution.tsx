@@ -81,7 +81,7 @@ export default function PosturalEvolution({ trainee, mode }: { trainee: Trainee;
               ? "Cada registro tem uma data e até três fotos: frente, lado e costas. Salve com as vistas que tiver e complete depois. Para comparar, escolha duas datas e uma vista."
               : mode === "postural"
                 ? "Abra um registro e, em cada vista, use a grade postural (liga e desliga) e escreva suas observações. As fotos já enviadas na ficha servem aqui, sem novo envio."
-                : "Compare vistas iguais entre duas datas. Mudanças nas medidas descrevem a foto; o significado clínico depende da sua avaliação."}
+                : "Compare a mesma vista em duas datas. As medidas descrevem a foto. O que elas significam para o aluno depende da sua avaliação."}
           </p>
         </div>
         {mode !== "postural" && <Button variant="secondary" onClick={addSet}>{mode === "evolucao" ? "Novo registro de fotos" : "Novo conjunto de reavaliação"}</Button>}
@@ -217,7 +217,7 @@ function Trend({ sets, view }: { sets: PhotoSet[]; view: PhotoView }) {
       {trend.points.length >= 2 ? (
         <TimeLine label={`${label} (${trend.unit})`} unit={trend.unit === "°" ? "°" : ` ${trend.unit}`} points={trend.points.map((p) => ({ ...p, context: "Foto marcada" }))} yMin={Math.floor(lo - pad)} yMax={Math.ceil(hi + pad)} color="rgb(var(--chart-bar))" height={200} />
       ) : (
-        <p className="text-[15px] text-theme-muted">Ainda não há duas datas compatíveis para esta medida.</p>
+        <p className="text-[15px] text-theme-muted">Ainda não há duas datas com esta medida para comparar.</p>
       )}
       {trend.excluded.length > 0 && (
         <ul className="space-y-1 text-sm text-theme-muted" aria-label="Datas fora da tendência">
@@ -401,7 +401,7 @@ function Compare({ base, cur, view, trainee }: { base: PhotoSet; cur: PhotoSet; 
         </table>
       </div>
       <p className="text-sm text-theme-muted">
-        “Diferença” é a variação em relação à avaliação de base (atual − base). Uma redução numérica de assimetria é uma mudança descritiva; o significado clínico precisa de avaliação. {POSTURE_NOTE}
+        “Diferença” é quanto mudou desde a avaliação de base (atual − base). Um número menor de assimetria descreve a foto. O que isso significa para o aluno precisa de avaliação. {POSTURE_NOTE}
         {!compatible && " Há diferenças de protocolo ou de lado entre as fotos."}
       </p>
 

@@ -3,12 +3,12 @@
 import React, { useId, useState } from "react";
 
 const FAQS = [
-  { q: "Para quem é a plataforma?", a: "Para profissionais e estudantes de Educação Física que avaliam, planejam e acompanham treinos. O aluno acompanhado pode ter um acesso próprio, só para ver o treino aprovado e registrar o que fez." },
-  { q: "Quando começam os 30 dias de teste?", a: "No seu primeiro acesso à área interna, depois que a equipe aprovar sua solicitação. O cadastro em si não consome dias." },
-  { q: "O sistema monta o treino sozinho?", a: "Não. Ele mostra opções compatíveis com o que foi registrado, com os critérios e a fonte de cada uma. Você escolhe os exercícios, define a dose e aprova a versão." },
-  { q: "A plataforma faz diagnóstico?", a: "Não. O mapa registra onde o aluno relata sintomas; isso não identifica tecido, lesão ou causa. Sinais de alerta levam a orientação de avaliação médica, e ausência de alerta não certifica segurança." },
-  { q: "Estudantes podem publicar treinos?", a: "Estudantes trabalham em casos didáticos e preparam rascunhos. Aprovar e disponibilizar um treino ao aluno é papel do professor responsável." },
-  { q: "Onde ficam os dados da demonstração?", a: "Só no seu navegador, com dados fictícios e um botão para restaurar tudo. Não use dados reais de alunos na demonstração." },
+  { q: "Para quem é a plataforma?", a: "Para profissionais e estudantes de Educação Física que avaliam, planejam e acompanham treinos. O aluno pode ter um acesso próprio, só para ver o treino aprovado e anotar o que fez." },
+  { q: "Quando começam os 30 dias de teste?", a: "No seu primeiro acesso, depois que a equipe aprovar o pedido. Fazer o cadastro não gasta dias do teste." },
+  { q: "O sistema monta o treino sozinho?", a: "Não. Ele sugere opções que combinam com a avaliação e mostra o critério e a fonte de cada uma. Quem escolhe os exercícios, define a dose e aprova o treino é você." },
+  { q: "A plataforma faz diagnóstico?", a: "Não. O mapa mostra onde o aluno sente o sintoma, mas não diz qual tecido, lesão ou causa está por trás. Um sinal de alerta leva à orientação de procurar avaliação médica. A falta de alerta também não garante que está tudo seguro." },
+  { q: "Estudantes podem publicar treinos?", a: "Estudantes trabalham com casos de estudo e preparam rascunhos. Quem aprova e libera o treino para o aluno é o professor responsável." },
+  { q: "Onde ficam os dados da demonstração?", a: "Só no seu navegador. São dados inventados, e um botão volta tudo ao início. Não coloque dados reais de alunos na demonstração." },
 ];
 
 export default function Faq() {

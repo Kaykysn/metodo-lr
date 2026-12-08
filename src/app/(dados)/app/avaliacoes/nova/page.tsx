@@ -30,7 +30,7 @@ export default function NovaAvaliacaoPage() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <PageHeader eyebrow={<Link href="/app/avaliacoes" className="hover:underline">Avaliações</Link>} title="Nova avaliação" description="Cada aluno tem suas próprias avaliações; uma nova avaliação não apaga as anteriores." />
+      <PageHeader eyebrow={<Link href="/app/avaliacoes" className="hover:underline">Avaliações</Link>} title="Nova avaliação" description="Cada aluno tem as próprias avaliações. Fazer uma nova não apaga as anteriores." />
       {trainees.status === "loading" && <Loading />}
       {trainees.status === "error" && <ErrorNote>{trainees.error}</ErrorNote>}
       {trainees.status === "ready" &&

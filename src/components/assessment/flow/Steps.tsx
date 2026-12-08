@@ -8,6 +8,7 @@ import { Field, inputClass, InfoNote } from "@/components/ui/primitives";
 import { AnswerControl, NumberInput } from "./controls";
 import AnatomyMap, { regionLabel } from "../AnatomyMap";
 import { newId } from "@/lib/domain/plans";
+export { default as StepComposition } from "./StepComposition";
 
 type Patch<K extends keyof AssessmentBlocks> = (p: Partial<AssessmentBlocks[K]>) => void;
 const ta = `${inputClass} min-h-[88px] py-2`;
@@ -62,7 +63,7 @@ export function StepSafety({ b, set, ro }: { b: AssessmentBlocks["safety"]; set:
   return (
     <div className="space-y-6">
       <InfoNote>
-        Responda cada pergunta. “Sem resposta” não equivale a “Não”. Um “Sim” bloqueia sugestões automáticas e mostra a orientação adequada.
+        Responda todas as perguntas. “Sem resposta” não é o mesmo que “Não”. Um “Sim” bloqueia as sugestões automáticas e mostra o que fazer.
       </InfoNote>
       <div className="space-y-5">
         {TRIAGE_QUESTIONS.map((q) => (
@@ -136,7 +137,7 @@ export function StepComplaint({ b, set, ro }: { b: AssessmentBlocks["complaint"]
       <section aria-labelledby="mapa-titulo" className="space-y-3">
         <h3 id="mapa-titulo" className="text-base font-bold">Mapa corporal</h3>
         <p className="text-sm text-theme-muted">
-          Marque onde o aluno relata o sintoma. Selecionar uma região não significa lesão, e dor localizada não identifica sozinha tecido ou diagnóstico.
+          Marque onde o aluno sente o sintoma. Marcar uma região não quer dizer que há lesão, e o lugar da dor, sozinho, não diz qual é o tecido nem o diagnóstico.
         </p>
         <AnatomyMap
           selected={b.selectedRegions}
@@ -245,7 +246,7 @@ export function StepFunctional({ b, set, ro, date }: { b: AssessmentBlocks["func
       <AnswerControl id="sts" legend="Dificuldade para sentar e levantar?" help="Observado ou relatado. Não é diagnóstico." value={b.sitToStandDifficulty} disabled={ro} onChange={(a) => set({ sitToStandDifficulty: a })} />
       <section className="space-y-3">
         <h3 className="text-base font-bold">Testes e medidas registrados</h3>
-        <p className="text-sm text-theme-muted">Registre só o que foi medido, com unidade e data. Teste não realizado não entra como zero.</p>
+        <p className="text-sm text-theme-muted">Anote só o que foi medido, com unidade e data. Teste que não foi feito não entra como zero.</p>
         {b.tests.length === 0 && <p className="text-[15px] italic text-theme-subtle">Nenhum teste registrado.</p>}
         {b.tests.map((t) => (
           <div key={t.id} className="grid gap-3 rounded-panel border border-theme-border bg-theme-raised p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end">

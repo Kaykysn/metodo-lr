@@ -12,7 +12,7 @@ export default function ReferenciasPage() {
         <p className="text-sm text-theme-muted"><Link href="/app/conteudos" className="hover:underline">Conteúdos e referências</Link></p>
         <h1 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Bibliografia rastreável</h1>
         <p className="mt-1 text-[15px] text-theme-muted">
-          Fontes usadas pelo motor de regras ({RULE_ENGINE_VERSION}) e pela biblioteca. Elas são um ponto de partida, não uma revisão completa de Pilates, tendinopatias, joelho, ombro, gestação ou pós-operatório. Nenhuma ficha recebe selo de “comprovado cientificamente”.
+          Fontes usadas nas sugestões ({RULE_ENGINE_VERSION}) e na biblioteca. São um ponto de partida, não uma revisão completa sobre Pilates, tendinopatias, joelho, ombro, gestação ou pós-operatório. Nenhuma ficha leva selo de “comprovado cientificamente”.
         </p>
       </header>
       <ol className="space-y-4">

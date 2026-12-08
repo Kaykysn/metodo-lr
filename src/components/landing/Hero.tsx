@@ -63,8 +63,8 @@ export default function Hero() {
           <p className="lr-hero-note">
             <ShieldCheck className="mt-[2px] h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
             <span>
-              Para profissionais e estudantes de Educação Física. Acesso após aprovação; os 30 dias
-              começam no primeiro acesso.
+              Para profissionais e estudantes de Educação Física. O acesso depende de aprovação, e os
+              30 dias começam a contar no primeiro acesso.
             </span>
           </p>
           <HeroSocialProof />

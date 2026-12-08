@@ -2,6 +2,7 @@ import type { Actor, Assessment, PlanVersion, PrescribedExercise, TrainingPlan, 
 import { can, PermissionError } from "./roles";
 import type { SuggestionResult } from "./suggestion-rules";
 import { EXERCISE_BY_ID, type ExerciseCard } from "./exercise-library";
+import type { Area } from "./professional-areas";
 
 let seq = 0;
 export const newId = (p: string) => `${p}_${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -69,12 +70,16 @@ export function createDraftFromAssessment(args: {
   frequencyPerWeek: number;
   weeks: number;
   startDate: string;
+  area?: Area | null;
+  fromTemplate?: { title: string; sessions: TrainingSession[] } | null;
 }): TrainingPlan {
   const { actor, assessment, suggestion } = args;
   if (!can(actor.role, "plan.draft")) throw new PermissionError("plan.draft", "Seu perfil não pode criar rascunhos de treino.");
-  const usable = suggestion?.status === "ok";
+  const template = args.fromTemplate && args.fromTemplate.sessions.length ? args.fromTemplate : null;
+  const usable = !template && suggestion?.status === "ok";
   const ids = usable ? Array.from(new Set(suggestion!.groups.flatMap((g) => g.exerciseIds))) : [];
   const sessionA: TrainingSession = { id: newId("ss"), name: "A", items: ids.map((id) => defaultPrescription(EXERCISE_BY_ID.get(id)!)) };
+  const sessions = template ? copySessions(template.sessions) : [sessionA];
   const trace: SuggestionTrace | null = usable
     ? {
         ruleIds: suggestion!.groups.map((g) => g.ruleId),
@@ -94,20 +99,25 @@ export function createDraftFromAssessment(args: {
     weeks: args.weeks,
     frequencyPerWeek: args.frequencyPerWeek,
     isDemo: assessment.isDemo,
+    area: args.area ?? null,
     versions: [
       {
         id: newId("pv"),
         planId,
         number: 1,
         status: "draft",
-        sessions: [sessionA],
+        sessions,
         sourceAssessmentId: assessment.id,
         sourceAssessmentVersion: assessment.version,
         suggestionTrace: trace,
         manualDraft: !usable,
         authorId: actor.id,
         createdAt: new Date().toISOString(),
-        changeNote: usable ? "Rascunho criado a partir das opções da avaliação" : "Rascunho manual (sem sugestão validada)",
+        changeNote: template
+          ? `Rascunho criado a partir do modelo “${template.title}”; ajuste a dose para este aluno`
+          : usable
+            ? "Rascunho criado a partir das opções da avaliação"
+            : "Rascunho manual (sem sugestão validada)",
       },
     ],
   };
@@ -136,10 +146,10 @@ export function approve(plan: TrainingPlan, actor: Actor): TrainingPlan {
 }
 
 export function publish(plan: TrainingPlan, actor: Actor): TrainingPlan {
-  if (!can(actor.role, "plan.publish")) throw new PermissionError("plan.publish", "Seu perfil não pode disponibilizar treinos ao aluno.");
+  if (!can(actor.role, "plan.publish")) throw new PermissionError("plan.publish", "Seu perfil não pode liberar treinos para o aluno.");
   assertOwner(actor, plan);
   const v = latest(plan);
-  if (v.status !== "approved") throw new Error("Só uma versão aprovada pode ser disponibilizada.");
+  if (v.status !== "approved") throw new Error("Só uma versão aprovada pode ser liberada.");
   const now = new Date().toISOString();
   return {
     ...plan,
@@ -177,6 +187,7 @@ export function reuseAsDraft(args: {
   targetAssessment: Assessment;
   title: string;
   startDate: string;
+  area?: Area | null;
 }): TrainingPlan {
   const { actor, source, targetAssessment } = args;
   if (!can(actor.role, "plan.draft")) throw new PermissionError("plan.draft", "Seu perfil não pode criar rascunhos de treino.");
@@ -184,11 +195,7 @@ export function reuseAsDraft(args: {
   if (targetAssessment.ownerId !== actor.id) throw new PermissionError("plan.draft", "Avaliação de destino não encontrada.");
   const base = published(source) ?? latest(source);
   const planId = newId("pl");
-  const sessions: TrainingSession[] = base.sessions.map((s) => ({
-    id: newId("ss"),
-    name: s.name,
-    items: s.items.map((it) => ({ ...JSON.parse(JSON.stringify(it)), id: newId("px"), privateNote: "", reviewCriteria: "" })),
-  }));
+  const sessions = copySessions(base.sessions);
   return {
     id: planId,
     traineeId: targetAssessment.traineeId,
@@ -199,6 +206,7 @@ export function reuseAsDraft(args: {
     weeks: source.weeks,
     frequencyPerWeek: source.frequencyPerWeek,
     isDemo: targetAssessment.isDemo,
+    area: args.area === undefined ? (source.area ?? null) : args.area,
     versions: [
       {
         id: newId("pv"),
@@ -212,10 +220,20 @@ export function reuseAsDraft(args: {
         manualDraft: true,
         authorId: actor.id,
         createdAt: new Date().toISOString(),
-        changeNote: `Reaproveitado de “${source.title}” (v${base.number}); revisar dose e critérios para este aluno`,
+        changeNote: `Reaproveitado de “${source.title}” (v${base.number}); revise a dose e os critérios para este aluno`,
       },
     ],
   };
+}
+
+export function copySessions(list: TrainingSession[]): TrainingSession[] {
+  return list.map((s) => ({
+    id: newId("ss"),
+    name: s.name,
+    ...(s.modality ? { modality: s.modality } : {}),
+    ...(s.notes ? { notes: s.notes } : {}),
+    items: s.items.map((it) => ({ ...JSON.parse(JSON.stringify(it)), id: newId("px"), privateNote: "", reviewCriteria: "" })),
+  }));
 }
 
 export function practitionerView(plan: TrainingPlan, actor: Actor): PlanVersion | null {
@@ -235,6 +253,6 @@ export function estimateMinutes(session: TrainingSession): { minutes: number; ba
   }
   return {
     minutes: Math.round(sec / 60),
-    basis: "Estimativa: 4 s por repetição, descanso prescrito entre séries e 1 min de transição por exercício. Não inclui aquecimento.",
+    basis: "Estimativa: 4 s por repetição, o descanso prescrito entre séries e 1 min para trocar de exercício. Não conta o aquecimento.",
   };
 }

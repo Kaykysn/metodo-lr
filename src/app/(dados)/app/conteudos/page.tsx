@@ -11,14 +11,14 @@ export default function ConteudosPage() {
       module: "Módulo I • Fundamentos de Dor",
       duration: "18 min",
       status: "published",
-      desc: "Compreenda a distinção conceitual e prática entre os mecanismos nociceptivo, neuropático e nociplástico na clínica diária.",
+      desc: "A diferença entre dor nociceptiva, neuropática e nociplástica, na teoria e no dia a dia.",
     },
     {
       title: "2. Triagem de Segurança: Red Flags na Coluna Lombar",
       module: "Módulo I • Fundamentos de Dor",
       duration: "24 min",
       status: "published",
-      desc: "Sinais que pedem avaliação médica antes do treino e como encaminhar. Conteúdo didático: não substitui protocolo institucional.",
+      desc: "Sinais que pedem avaliação médica antes do treino e como encaminhar. É material de estudo e não substitui o protocolo da sua instituição.",
     },
     {
       title: "3. Dosimetria de Sobrecarga: Volume Load na Reabilitação",
@@ -48,7 +48,7 @@ export default function ConteudosPage() {
       <div className="pb-6 border-b border-theme-border">
         <h1 className="text-2xl font-bold tracking-tight text-theme-text sm:text-[1.75rem]">Conteúdos e referências</h1>
         <p className="mt-1 max-w-2xl text-[15px] text-theme-muted">
-          Lições de apoio, a bibliografia usada pelo motor de regras e o glossário.
+          Lições de apoio, as referências usadas nas sugestões e o glossário.
         </p>
         <nav aria-label="Seções de conteúdos" className="mt-4 flex flex-wrap gap-2">
           <Link href="/app/conteudos/referencias" className="inline-flex min-h-[44px] items-center rounded-control border border-theme-boundary/60 px-4 text-sm font-semibold hover:bg-theme-secondary">Bibliografia rastreável</Link>

@@ -13,7 +13,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <div className="w-full max-w-md space-y-5 rounded-2xl border border-theme-border bg-theme-primary p-8 text-center shadow-card">
         <h1 className="text-2xl font-bold text-theme-text">Não foi possível abrir esta página</h1>
         <p className="text-sm leading-relaxed text-theme-muted">
-          Algo falhou do nosso lado. Tente de novo em instantes. Se continuar, volte ao início e entre outra vez.
+          Algo deu errado do nosso lado. Tente de novo daqui a pouco. Se continuar, volte ao início e entre outra vez.
         </p>
         {error.digest && <p className="text-xs text-theme-muted">Código para o suporte: {error.digest}</p>}
         <div className="flex flex-col justify-center gap-3 sm:flex-row">

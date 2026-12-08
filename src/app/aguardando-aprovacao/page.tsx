@@ -34,14 +34,14 @@ export default function AguardandoAprovacaoPage() {
               Pedido em análise
             </h1>
             <p className="text-xs sm:text-sm text-theme-muted leading-relaxed sm:leading-5">
-              A equipe analisa cada pedido. Com a aprovação, enviamos ao seu e-mail um convite para criar a senha. Se já recebeu o convite, abra o link dele para concluir a ativação.
+              A equipe analisa cada pedido. Quando o seu for aprovado, mandamos um convite para o seu e-mail, com um link para criar a senha. Se o convite já chegou, é só abrir o link.
             </p>
           </div>
 
           <div className="p-4 bg-theme-teal-subtle border border-theme-teal/40 rounded-xl text-left text-xs space-y-1 text-theme-text">
             <p className="font-bold">É aluno?</p>
             <p className="text-theme-muted leading-relaxed">
-              O acesso de aluno vem do seu professor. Abra o convite que ele enviou para o seu e-mail e crie a senha pelo link. Depois disso, o login leva direto ao seu treino. Se o link venceu, peça um novo ao professor.
+              Quem libera o acesso de aluno é o seu professor. Abra o convite que ele mandou para o seu e-mail e crie a senha pelo link. Depois disso, ao entrar, você cai direto no seu treino. Se o link venceu, peça outro ao professor.
             </p>
           </div>
 

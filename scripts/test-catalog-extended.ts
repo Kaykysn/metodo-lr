@@ -55,8 +55,8 @@ const file = (type: string, size: number, name = "v") => ({ type, size, name }) 
     assert.ok(isCatalogId(base.id) && isCatalogId("cx-1") && !isCatalogId("goblet-squat"));
   });
 
-  await t("Curadoria do método não muda (96 fichas, ids preservados)", () => {
-    assert.equal(EXERCISES.length, 96);
+  await t("Curadoria do método não muda (106 fichas, com as 10 de Pilates por modalidade, ids preservados)", () => {
+    assert.equal(EXERCISES.length, 106);
     assert.ok(EXERCISES.every((e) => EXERCISE_BY_ID.get(e.id) === e));
   });
 

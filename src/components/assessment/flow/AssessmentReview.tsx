@@ -14,6 +14,8 @@ import { regionLabel } from "../AnatomyMap";
 import { canPerform, hasFeature } from "@/lib/subscription/entitlements";
 import { FeatureLock } from "@/components/subscription/PlanNotices";
 import { answerText } from "./controls";
+import { compositionOf } from "@/lib/domain/body-composition";
+import CompositionSummary from "@/components/assessment/CompositionSummary";
 
 export default function AssessmentReview({
   assessment,
@@ -25,7 +27,7 @@ export default function AssessmentReview({
   assessment: Assessment;
   trainee: Trainee;
   onComplete: () => Promise<void>;
-  onGoTo: (step: number) => void;
+  onGoTo: (step: "safety") => void;
   onDraftCreated: (planId: string) => void;
 }) {
   const { repo, actor, commercial } = useData();
@@ -35,6 +37,7 @@ export default function AssessmentReview({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const b = assessment.blocks;
+  const comp = compositionOf(b);
 
   const createDraft = async (manual: boolean) => {
     setBusy(true);
@@ -81,7 +84,7 @@ export default function AssessmentReview({
             </p>
           ))}
           {triage.status === "incomplete" && (
-            <button type="button" className="mt-2 text-sm font-semibold underline" onClick={() => onGoTo(1)}>
+            <button type="button" className="mt-2 text-sm font-semibold underline" onClick={() => onGoTo("safety")}>
               Completar a triagem
             </button>
           )}
@@ -127,7 +130,9 @@ export default function AssessmentReview({
           )}
         </div>
         <div className="md:col-span-2 space-y-1.5">
-          <h4 className="font-semibold">Metas definidas</h4>
+          <h4 className="font-semibold">Composição corporal</h4>
+          <CompositionSummary c={comp} fallbackDate={assessment.date} />
+          <h4 className="pt-3 font-semibold">Metas definidas</h4>
           {b.synthesis.goals.filter((g) => g.trim()).length ? (
             <ul className="list-disc pl-5 text-[15px]">{b.synthesis.goals.filter((g) => g.trim()).map((g) => <li key={g}>{g}</li>)}</ul>
           ) : (
@@ -152,7 +157,7 @@ export default function AssessmentReview({
       <section aria-labelledby="rev-opcoes" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="rev-opcoes" className="text-base font-bold">Opções de exercício</h3>
-          <span className="text-sm text-theme-muted">Motor de regras transparente · {result.version}</span>
+          <span className="text-sm text-theme-muted">Versão das regras: {result.version}</span>
         </div>
         <p className="text-[15px] font-medium">{result.headline}</p>
         {result.missing.length > 0 && (

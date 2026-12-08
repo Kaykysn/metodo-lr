@@ -23,11 +23,11 @@ const INTERVAL_LABEL: Record<string, string> = { monthly: "Mensal, renova todo m
 const CONDITIONS = [
   "Conta nova tem 30 dias grátis para experimentar.",
   "A cobrança é mensal, no cartão de crédito, pela página de pagamento do Asaas.",
-  "Com o teste em andamento, a primeira cobrança fica para o fim do teste.",
+  "Se você ainda estiver no teste, a primeira cobrança só acontece quando ele acabar.",
   "Se cancelar, o período já pago continua valendo até o fim.",
 ];
 
-const LOAD_ERROR = "Não foi possível carregar o valor deste plano agora. Nenhuma cobrança foi feita. Tente de novo em instantes.";
+const LOAD_ERROR = "Não conseguimos carregar o valor deste plano agora. Nada foi cobrado. Tente de novo daqui a pouco.";
 
 async function loadPlan(planId: PlanId): Promise<PlanSummary> {
   const db = getSupabaseBrowserClient();
@@ -147,7 +147,7 @@ export default function PlanCheckoutDialog({ planId, planName }: { planId: PlanI
       go(url);
     } catch (e) {
       if (!active.current) return;
-      setGoError((e as Error).message || "Não foi possível abrir o pagamento agora. Nenhuma cobrança foi feita.");
+      setGoError((e as Error).message || "Não conseguimos abrir o pagamento agora. Nada foi cobrado.");
       setGoing(false);
     }
   };

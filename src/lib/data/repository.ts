@@ -1,4 +1,21 @@
-import type { Actor, Assessment, ExecutionLog, Trainee, TrainingPlan } from "@/lib/domain/types";
+import type { Actor, Assessment, ExecutionLog, Trainee, TrainingPlan, TrainingSession } from "@/lib/domain/types";
+import {
+  AREA_LABEL,
+  DEFAULT_RULES,
+  approvalBlocker,
+  areaRequestProblem,
+  canReadArea,
+  canUseArea,
+  isAreaProfessional,
+  normalizeRegistry,
+  ruleFor,
+  type Area,
+  type AreaAccess,
+  type AreaEvent,
+  type AreaRequest,
+  type AreaRequestInput,
+  type AreaRule,
+} from "@/lib/domain/professional-areas";
 import { can, PermissionError } from "@/lib/domain/roles";
 import { buildSeed, DEMO_ACTORS, emptyBlocks } from "./seed";
 import { newId } from "@/lib/domain/plans";
@@ -67,6 +84,55 @@ export interface Repository {
 
   listTeacherNotifications(actor: Actor, unreadOnly?: boolean): Promise<TeacherNotification[]>;
   markNotificationRead(actor: Actor, notificationId: string): Promise<void>;
+
+  getAreaAccess(actor: Actor): Promise<AreaAccess>;
+  getMyAreas(actor: Actor): Promise<AreaOverview>;
+  submitAreaRequest(actor: Actor, input: AreaRequestInput): Promise<AreaRequest>;
+  adminListAreaRequests(actor: Actor): Promise<AdminAreaOverview>;
+  adminDecideAreaRequest(actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest>;
+  adminSetAreaRule(actor: Actor, rule: AreaRule): Promise<AreaRule>;
+  listTemplates(actor: Actor, area: Area): Promise<AreaTemplate[]>;
+  saveTemplate(actor: Actor, input: AreaTemplateInput): Promise<AreaTemplate>;
+  deleteTemplate(actor: Actor, id: string): Promise<void>;
+}
+
+export interface AreaOverview {
+  requests: AreaRequest[];
+  events: AreaEvent[];
+  rules: AreaRule[];
+}
+
+export interface AdminAreaRequest extends AreaRequest {
+  fullName: string;
+  email: string;
+}
+
+export interface AdminAreaOverview {
+  items: AdminAreaRequest[];
+  events: AreaEvent[];
+  rules: AreaRule[];
+}
+
+export interface AreaTemplate {
+  id: string;
+  ownerId: string;
+  area: Area;
+  modality: string;
+  title: string;
+  description: string;
+  sessions: TrainingSession[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AreaTemplateInput = Pick<AreaTemplate, "area" | "modality" | "title" | "description" | "sessions"> & { id?: string };
+
+export function templateProblem(t: AreaTemplateInput): string | null {
+  if (!t.title.trim()) return "Dê um nome ao modelo.";
+  if (t.title.length > 120) return "Nome longo demais (até 120 caracteres).";
+  if (t.modality.length > 40) return "Modalidade longa demais.";
+  if (t.description.length > 2000) return "Descrição longa demais (até 2.000 caracteres).";
+  return null;
 }
 
 export type SlotInput = Pick<WeeklySlot, "weekday" | "startTime" | "durationMin">;
@@ -312,7 +378,7 @@ function deny(action: Parameters<typeof can>[1], msg: string): never {
   throw new PermissionError(action, msg);
 }
 
-export const ARCHIVED_MESSAGE = "Este aluno está arquivado. Reative-o para registrar avaliações, treinos ou execuções; o histórico continua disponível para consulta.";
+export const ARCHIVED_MESSAGE = "Este aluno está arquivado. Reative para registrar avaliações, treinos ou execuções. O histórico continua disponível para consulta.";
 
 export interface CommercialGuard {
   canCreate(): string | null;
@@ -320,7 +386,48 @@ export interface CommercialGuard {
 }
 
 const KEY = "lr_demo_v2";
-type DemoState = ReturnType<typeof buildSeed> & { schedule?: WeeklySlot[]; sessionChanges?: SessionChange[]; followups?: FollowUpNote[] };
+type DemoState = ReturnType<typeof buildSeed> & {
+  schedule?: WeeklySlot[];
+  sessionChanges?: SessionChange[];
+  followups?: FollowUpNote[];
+  areaRequests?: AreaRequest[];
+  areaEvents?: AreaEvent[];
+  areaRules?: AreaRule[];
+  templates?: AreaTemplate[];
+};
+
+const DEMO_LEGACY = new Set(["prof_a"]);
+
+function demoAreaSeed(): Pick<DemoState, "areaRequests" | "areaEvents" | "areaRules" | "templates"> {
+  const at = "2027-01-10T12:00:00.000Z";
+  const base = { note: "", submissionCount: 1, submittedAt: at, decidedAt: at, decidedBy: "admin_1" };
+  const req = (id: string, userId: string, area: Area, status: AreaRequest["status"], extra: Partial<AreaRequest> = {}): AreaRequest => ({
+    ...base,
+    id,
+    userId,
+    area,
+    status,
+    profession: "educacao_fisica",
+    council: "CREF",
+    registryNumber: "000000-G",
+    registryUf: "RJ",
+    decisionReason: null,
+    ruleId: status === "aprovado" ? `${area}-educacao_fisica-CREF` : null,
+    ...extra,
+  });
+  const requests = [
+    req("ar_a_pil", "prof_a", "pilates", "aprovado"),
+    req("ar_a_mus", "prof_a", "musculacao", "aprovado"),
+    req("ar_b_pil", "prof_b", "pilates", "aprovado", { registryNumber: "000001-G", registryUf: "SP" }),
+    req("ar_b_mus", "prof_b", "musculacao", "recusado", { registryNumber: "000001-G", registryUf: "SP", decisionReason: "O número do registro não confere com o nome no conselho. Confira e envie de novo." }),
+    req("ar_c_pil", "prof_c", "pilates", "pendente", { registryNumber: "000002-G", registryUf: "MG", decidedAt: null, decidedBy: null, profession: "fisioterapia", council: "CREFITO" }),
+  ];
+  const events: AreaEvent[] = requests.flatMap((r) => {
+    const sent: AreaEvent = { id: `ev_${r.id}_1`, requestId: r.id, area: r.area, action: "enviado", actorId: r.userId, reason: null, createdAt: "2027-01-08T12:00:00.000Z" };
+    return r.status === "pendente" ? [sent] : [sent, { id: `ev_${r.id}_2`, requestId: r.id, area: r.area, action: r.status, actorId: "admin_1", reason: r.decisionReason, createdAt: at }];
+  });
+  return { areaRequests: requests, areaEvents: events, areaRules: DEFAULT_RULES.map((r) => ({ ...r })), templates: [] };
+}
 
 function storageAvailable(): Storage | null {
   try {
@@ -363,16 +470,26 @@ export class DemoRepository implements Repository {
       const raw = this.storage.getItem(KEY);
       if (raw) {
         try {
-          return JSON.parse(raw) as DemoState;
+          const state = JSON.parse(raw) as DemoState;
+          if (!state.areaRequests) Object.assign(state, demoAreaSeed());
+          return state;
         } catch {
         }
       }
-      const seed = buildSeed();
+      const seed: DemoState = { ...buildSeed(), ...demoAreaSeed() };
       this.storage.setItem(KEY, JSON.stringify(seed));
       return seed;
     }
-    this.memory = this.memory ?? buildSeed();
+    this.memory = this.memory ?? { ...buildSeed(), ...demoAreaSeed() };
     return this.memory;
+  }
+
+  private access(s: DemoState, actor: Actor): AreaAccess {
+    const areas = (s.areaRequests ?? []).filter((r) => r.userId === actor.id && r.status === "aprovado").map((r) => r.area);
+    return { areas: Array.from(new Set(areas)), unclassified: DEMO_LEGACY.has(actor.id) || actor.role === "pe_student" };
+  }
+  private assertProfessional(s: DemoState, actor: Actor, action: Parameters<typeof can>[1]) {
+    if (!isAreaProfessional(this.access(s, actor))) deny(action, "Sua área profissional ainda não foi aprovada. Acompanhe o pedido em Áreas profissionais.");
   }
 
   private commit(state: DemoState): SaveReceipt {
@@ -402,6 +519,7 @@ export class DemoRepository implements Repository {
     if (!can(actor.role, "trainee.write")) deny("trainee.write", "Seu perfil não pode cadastrar alunos.");
     this.assertCanCreate("trainee.write");
     const s = this.load();
+    this.assertProfessional(s, actor, "trainee.write");
     this.assertActivation(s, actor.id);
     const n = s.trainees.length + 1;
     const t: Trainee = {
@@ -433,6 +551,7 @@ export class DemoRepository implements Repository {
   async listAssessments(actor: Actor, traineeId?: string) {
     if (!can(actor.role, "assessment.read")) return [];
     const s = this.load();
+    if (!isAreaProfessional(this.access(s, actor))) return [];
     const allowed = new Set(s.trainees.filter((t) => canAccessTrainee(actor, t)).map((t) => t.id));
     return s.assessments.filter((a) => allowed.has(a.traineeId) && (!traineeId || a.traineeId === traineeId));
   }
@@ -447,6 +566,7 @@ export class DemoRepository implements Repository {
     if (!t) deny("assessment.write", "Aluno não encontrado ou fora da sua responsabilidade.");
     this.assertNotArchived(t, "assessment.write");
     const s = this.load();
+    this.assertProfessional(s, actor, "assessment.write");
     const prev = s.assessments.filter((a) => a.traineeId === traineeId);
     const a: Assessment = {
       id: newId("av"),
@@ -466,6 +586,7 @@ export class DemoRepository implements Repository {
   async saveAssessment(actor: Actor, a: Assessment) {
     if (!can(actor.role, "assessment.write")) deny("assessment.write", "Seu perfil não pode editar avaliações.");
     const s = this.load();
+    this.assertProfessional(s, actor, "assessment.write");
     const t = s.trainees.find((x) => x.id === a.traineeId);
     if (!t || !canAccessTrainee(actor, t)) deny("assessment.write", "Avaliação fora da sua responsabilidade.");
     this.assertNotArchived(t, "assessment.write");
@@ -477,10 +598,12 @@ export class DemoRepository implements Repository {
 
   async listPlans(actor: Actor, traineeId?: string) {
     const s = this.load();
+    const access = this.access(s, actor);
     return s.plans.filter((p) => {
       const t = s.trainees.find((x) => x.id === p.traineeId);
       if (!t || !canAccessTrainee(actor, t)) return false;
       if (actor.role === "practitioner" && !p.versions.some((v) => v.status === "published")) return false;
+      if (actor.role !== "practitioner" && !canReadArea(access, p.area)) return false;
       return !traineeId || p.traineeId === traineeId;
     });
   }
@@ -495,6 +618,11 @@ export class DemoRepository implements Repository {
     this.assertNotArchived(t, "plan.draft");
     const i = s.plans.findIndex((p) => p.id === plan.id);
     const prev = i >= 0 ? s.plans[i] : null;
+    const access = this.access(s, actor);
+    if (prev && !canUseArea(access, prev.area ?? null)) deny("plan.draft", prev.area ? `Sua conta não tem a área ${AREA_LABEL[prev.area]} aprovada.` : "Treino sem área: classifique em uma área aprovada.");
+    if (!canUseArea(access, plan.area ?? null)) {
+      deny("plan.draft", plan.area ? `Sua conta não tem a área ${AREA_LABEL[plan.area]} aprovada.` : "Escolha a área do treino (Pilates ou Musculação).");
+    }
     const statusChanged = !!prev && plan.versions.some((v) => prev.versions.find((o) => o.id === v.id)?.status !== v.status);
     if (!prev || plan.versions.length > prev.versions.length || statusChanged) this.assertCanCreate("plan.draft");
     if (prev) {
@@ -525,7 +653,7 @@ export class DemoRepository implements Repository {
   }
   async addLogs(actor: Actor, logs: ExecutionLog[]) {
     const why = this.guard?.canCreate();
-    if (why) deny("execution.log", "O acesso do seu professor está em modo de consulta. Você continua vendo o último treino disponibilizado.");
+    if (why) deny("execution.log", "O acesso do seu professor está em modo de consulta. Você continua vendo o último treino liberado.");
     const s = this.load();
     for (const l of logs) {
       const t = s.trainees.find((x) => x.id === l.traineeId);
@@ -533,7 +661,7 @@ export class DemoRepository implements Repository {
       this.assertNotArchived(t, "execution.log");
       const plan = s.plans.find((p) => p.versions.some((v) => v.id === l.planVersionId));
       const v = plan?.versions.find((x) => x.id === l.planVersionId);
-      if (!v || v.status !== "published") deny("execution.log", "Só é possível registrar execução de um treino disponibilizado.");
+      if (!v || v.status !== "published") deny("execution.log", "Só dá para anotar a execução de um treino liberado.");
     }
     s.logs.push(...logs);
     return this.commit(s);
@@ -693,6 +821,124 @@ export class DemoRepository implements Repository {
 
   async listMyTeachers(_actor: Actor): Promise<{ id: string; teacherUserId: string; traineeId: string; fullName: string; institution: string | null }[]> {
     return [];
+  }
+
+  async getAreaAccess(actor: Actor): Promise<AreaAccess> {
+    return this.access(this.load(), actor);
+  }
+  async getMyAreas(actor: Actor): Promise<AreaOverview> {
+    const s = this.load();
+    const requests = (s.areaRequests ?? []).filter((r) => r.userId === actor.id);
+    const ids = new Set(requests.map((r) => r.id));
+    return { requests, events: (s.areaEvents ?? []).filter((e) => ids.has(e.requestId)), rules: s.areaRules ?? DEFAULT_RULES };
+  }
+  async submitAreaRequest(actor: Actor, input: AreaRequestInput): Promise<AreaRequest> {
+    if (actor.role !== "teacher" && actor.role !== "physiotherapist") throw new Error("Este tipo de conta não pede área profissional.");
+    const why = areaRequestProblem(input);
+    if (why) throw new Error(why);
+    const s = this.load();
+    const list = s.areaRequests ?? [];
+    const now = new Date().toISOString();
+    const council = input.council;
+    const data = {
+      profession: input.profession,
+      council,
+      registryNumber: council ? normalizeRegistry(input.registryNumber) : null,
+      registryUf: council ? input.registryUf.trim().toUpperCase() : null,
+      note: input.note.trim(),
+    };
+    let r = list.find((x) => x.userId === actor.id && x.area === input.area);
+    let action: AreaEvent["action"] = "enviado";
+    if (r) {
+      const same = r.profession === data.profession && r.council === data.council && r.registryNumber === data.registryNumber && r.registryUf === data.registryUf;
+      if (r.status === "aprovado" && same) {
+        r.note = data.note;
+        this.commit(s);
+        return r;
+      }
+      Object.assign(r, data, { status: "pendente", decisionReason: null, ruleId: null, decidedBy: null, decidedAt: null, submissionCount: r.submissionCount + 1, submittedAt: now });
+      action = "reenviado";
+    } else {
+      r = { id: newId("ar"), userId: actor.id, area: input.area, status: "pendente", ...data, decisionReason: null, ruleId: null, decidedBy: null, decidedAt: null, submissionCount: 1, submittedAt: now };
+      list.push(r);
+    }
+    s.areaRequests = list;
+    s.areaEvents = [...(s.areaEvents ?? []), { id: newId("ev"), requestId: r.id, area: r.area, action, actorId: actor.id, reason: null, createdAt: now }];
+    this.commit(s);
+    return r;
+  }
+  async adminListAreaRequests(actor: Actor): Promise<AdminAreaOverview> {
+    if (actor.role !== "admin") deny("access.manage", "Acesso administrativo necessário.");
+    const s = this.load();
+    const who = (id: string) => DEMO_ACTORS.find((a) => a.id === id);
+    return {
+      items: (s.areaRequests ?? []).map((r) => ({ ...r, fullName: who(r.userId)?.name ?? r.userId, email: `${r.userId}@demonstracao.invalid` })),
+      events: s.areaEvents ?? [],
+      rules: s.areaRules ?? DEFAULT_RULES,
+    };
+  }
+  async adminDecideAreaRequest(actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest> {
+    if (actor.role !== "admin") deny("access.manage", "Acesso administrativo necessário.");
+    const s = this.load();
+    const r = (s.areaRequests ?? []).find((x) => x.id === id);
+    if (!r) throw new Error("Pedido não encontrado.");
+    const text = reason.trim();
+    if (decision === "recusado" && text.length < 5) throw new Error("Explique o motivo da recusa para o profissional poder corrigir.");
+    const rules = s.areaRules ?? DEFAULT_RULES;
+    if (decision === "aprovado") {
+      const why = approvalBlocker(rules, r);
+      if (why) throw new Error(why);
+    }
+    const now = new Date().toISOString();
+    Object.assign(r, { status: decision, decisionReason: text || null, ruleId: decision === "aprovado" ? ruleFor(rules, r.area, r.profession, r.council)!.id : null, decidedBy: actor.id, decidedAt: now });
+    s.areaEvents = [...(s.areaEvents ?? []), { id: newId("ev"), requestId: r.id, area: r.area, action: decision, actorId: actor.id, reason: text || null, createdAt: now }];
+    this.commit(s);
+    return r;
+  }
+  async adminSetAreaRule(actor: Actor, rule: AreaRule): Promise<AreaRule> {
+    if (actor.role !== "admin") deny("access.manage", "Acesso administrativo necessário.");
+    if (rule.active && (!rule.legalBasis.trim() || !/^https:\/\//.test(rule.sourceUrl ?? "") || !rule.verifiedOn)) {
+      throw new Error("Para ativar, informe a base legal, o link oficial (https) e a data da conferência.");
+    }
+    const s = this.load();
+    const rules = s.areaRules ?? DEFAULT_RULES.map((r) => ({ ...r }));
+    const i = rules.findIndex((r) => r.id === rule.id);
+    if (i < 0) throw new Error("Regra não encontrada.");
+    rules[i] = { ...rules[i], active: rule.active, legalBasis: rule.legalBasis.trim(), sourceUrl: rule.sourceUrl?.trim() || null, verifiedOn: rule.verifiedOn, note: rule.note.trim() };
+    s.areaRules = rules;
+    this.commit(s);
+    return rules[i];
+  }
+
+  async listTemplates(actor: Actor, area: Area): Promise<AreaTemplate[]> {
+    const s = this.load();
+    if (!canUseArea(this.access(s, actor), area)) return [];
+    return (s.templates ?? []).filter((t) => t.ownerId === actor.id && t.area === area);
+  }
+  async saveTemplate(actor: Actor, input: AreaTemplateInput): Promise<AreaTemplate> {
+    const s = this.load();
+    if (!canUseArea(this.access(s, actor), input.area)) deny("plan.draft", `Sua conta não tem a área ${AREA_LABEL[input.area]} aprovada.`);
+    const why = templateProblem(input);
+    if (why) throw new Error(why);
+    this.assertCanCreate("plan.draft");
+    const list = s.templates ?? [];
+    const now = new Date().toISOString();
+    const existing = input.id ? list.find((t) => t.id === input.id && t.ownerId === actor.id) : undefined;
+    if (input.id && !existing) deny("plan.draft", "Modelo não encontrado.");
+    const t: AreaTemplate = existing
+      ? Object.assign(existing, { modality: input.modality, title: input.title.trim(), description: input.description, sessions: input.sessions, updatedAt: now })
+      : { id: newId("md"), ownerId: actor.id, area: input.area, modality: input.modality, title: input.title.trim(), description: input.description, sessions: input.sessions, createdAt: now, updatedAt: now };
+    if (!existing) list.push(t);
+    s.templates = list;
+    this.commit(s);
+    return t;
+  }
+  async deleteTemplate(actor: Actor, id: string): Promise<void> {
+    const s = this.load();
+    const t = (s.templates ?? []).find((x) => x.id === id && x.ownerId === actor.id);
+    if (!t || !canUseArea(this.access(s, actor), t.area)) deny("plan.draft", "Modelo não encontrado.");
+    s.templates = (s.templates ?? []).filter((x) => x.id !== id);
+    this.commit(s);
   }
 
   static actors = DEMO_ACTORS;

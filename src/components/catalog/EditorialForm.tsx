@@ -43,7 +43,7 @@ export default function EditorialForm({ repo, exerciseId, initial, onSaved }: { 
     <form onSubmit={save} className="space-y-4 rounded-panel border border-theme-border p-4" aria-label="Revisão editorial do exercício">
       <div>
         <p className="font-semibold">Revisão editorial (administração)</p>
-        <p className="text-sm text-theme-muted">Fica separada dos dados da fonte e não é sobrescrita pela sincronização. Use linguagem descritiva: nada de &quot;indicado para&quot; ou &quot;seguro para&quot; uma condição.</p>
+        <p className="text-sm text-theme-muted">Fica separada dos dados da fonte, e a atualização do catálogo não apaga. Descreva sem recomendar: nada de &quot;indicado para&quot; ou &quot;seguro para&quot; uma condição.</p>
       </div>
       <fieldset>
         <legend className="mb-1.5 text-sm font-semibold">Categorias editoriais do app</legend>
@@ -76,7 +76,7 @@ export default function EditorialForm({ repo, exerciseId, initial, onSaved }: { 
       <Field label="Observações técnicas" htmlFor={`${id}-t`}>
         <textarea id={`${id}-t`} className={ta} maxLength={4000} value={e.technical_notes} onChange={(x) => set({ technical_notes: x.target.value })} />
       </Field>
-      <Field label="Pontos de cuidado na prescrição" htmlFor={`${id}-c`} hint="Ajustes a considerar conforme a avaliação. Não é contraindicação universal.">
+      <Field label="Pontos de cuidado na prescrição" htmlFor={`${id}-c`} hint="Ajustes para pensar de acordo com a avaliação. Não é uma contraindicação para todos.">
         <textarea id={`${id}-c`} className={ta} maxLength={4000} value={e.caution_notes} onChange={(x) => set({ caution_notes: x.target.value })} />
       </Field>
       {error && <ErrorNote>{error}</ErrorNote>}

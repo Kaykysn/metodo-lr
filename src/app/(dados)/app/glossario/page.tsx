@@ -34,7 +34,7 @@ export default function GlossarioPage() {
       <div className="p-4 bg-theme-secondary/70 border border-theme-border rounded-xl text-xs text-theme-text flex items-start gap-2.5">
         <ShieldCheck className="w-4 h-4 text-theme-text shrink-0 mt-0.5" />
         <p className="text-theme-muted leading-relaxed">
-          <strong>Sobre as referências:</strong> As referências científicas listadas representam literatura clássica candidata à verificação e estudo comparativo, e não garantia ou validação automática do software como dispositivo médico.
+          <strong>Sobre as referências:</strong> As referências abaixo são textos clássicos para conferir e estudar. Elas não garantem nada sobre o software e não fazem dele um dispositivo médico.
         </p>
       </div>
 

@@ -16,7 +16,7 @@ const CALLBACK_ERRORS: Record<string, string> = {
   provedor: "O login com Google não foi concluído. Tente de novo.",
   codigo: "O link de acesso expirou ou já foi usado. Peça um novo.",
   sessao: "O link de acesso expirou ou já foi usado. Peça um novo.",
-  interno: "Não foi possível concluir o login agora. Tente de novo em instantes.",
+  interno: "Não conseguimos fazer o login agora. Tente de novo daqui a pouco.",
 };
 const NOTICES: Record<string, string> = {
   senha: "Senha alterada. Entre com a nova senha.",
@@ -285,7 +285,7 @@ export default function LoginPage() {
                 <span>Solicitar acesso</span>
                 <ArrowRight className="w-4 h-4" aria-hidden />
               </Link>
-              <p className="text-center text-[12px] text-theme-muted">Para professores: só com nome e e-mail. Depois da aprovação, chega um convite para criar a senha.</p>
+              <p className="text-center text-[12px] text-theme-muted">Para professores. Basta nome e e-mail. Depois da aprovação, você recebe um convite para criar a senha.</p>
             </div>
           ) : (
           <form onSubmit={handleEmailLogin} className="space-y-4">
@@ -354,8 +354,8 @@ export default function LoginPage() {
               <ShieldCheck className="w-4 h-4 text-brand-500" aria-hidden />
               <span>Como o acesso é liberado</span>
             </div>
-            <p><strong className="text-theme-text">Professor:</strong> cada pedido é aprovado pela equipe. Com e-mail e senha, você entra depois de criar a senha pelo convite; com Google, depois da aprovação.</p>
-            <p><strong className="text-theme-text">Aluno:</strong> não precisa pedir acesso. O seu professor envia o convite para o seu e-mail; crie a senha pelo link e depois entre aqui com e-mail e senha, ou com o Google do mesmo e-mail. O login leva direto ao seu treino.</p>
+            <p><strong className="text-theme-text">Professor:</strong> a equipe aprova cada pedido. Com e-mail e senha, você entra depois de criar a senha pelo convite. Com o Google, você entra assim que for aprovado.</p>
+            <p><strong className="text-theme-text">Aluno:</strong> não precisa pedir acesso. Seu professor manda um convite para o seu e-mail. Crie a senha pelo link e depois entre aqui com e-mail e senha, ou com o Google desse mesmo e-mail. Você cai direto no seu treino.</p>
           </div>
 
           <p className="text-center text-xs text-theme-muted">

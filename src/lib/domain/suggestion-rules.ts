@@ -103,7 +103,7 @@ export function suggest(assessment: Assessment): SuggestionResult {
     groups.push({
       ruleId: "R1-forca-global-iniciante",
       title: "Estrutura de treino global para iniciante",
-      rationale: "Um exercício por padrão básico de movimento, compatível com a experiência e o equipamento informados. O professor define a dose.",
+      rationale: "Um exercício para cada padrão básico de movimento, de acordo com a experiência e o equipamento informados. O professor define a dose.",
       findingsUsed: [`Experiência: iniciante`, `Objetivo: ${b.essentials.goal}`, `Equipamentos: ${b.essentials.equipment.join(", ") || "nenhum informado"}`, `Disponibilidade: ${b.essentials.weeklyAvailability}x/semana`],
       inclusion: ["Iniciante", "Objetivo de força ou condicionamento geral", "Triagem sem alerta relatado"],
       exclusion: ["Alerta na triagem", "Sintoma irradiado", "Gestação ou pós-operatório (exigem protocolo próprio)"],
@@ -118,7 +118,7 @@ export function suggest(assessment: Assessment): SuggestionResult {
     groups.push({
       ruleId: "R2-tarefa-sentar-levantar",
       title: "Variações da tarefa de sentar e levantar",
-      rationale: "Dificuldade relatada na tarefa: considerar variações dela e força de membros inferiores, com progressão revisada. O achado não indica diagnóstico.",
+      rationale: "O aluno relatou dificuldade nessa tarefa. Considere variações dela e força de pernas, revendo a progressão. Isso não é um diagnóstico.",
       findingsUsed: ["Dificuldade para sentar e levantar: sim"],
       inclusion: ["Dificuldade relatada ou observada na tarefa"],
       exclusion: ["Alerta na triagem"],
@@ -135,7 +135,7 @@ export function suggest(assessment: Assessment): SuggestionResult {
     groups.push({
       ruleId: "R3-lombar-sem-alerta",
       title: "Opções graduais para dor lombar sem alerta identificado",
-      rationale: "Exercício estruturado integra as opções de cuidado; não há modalidade superior para todos. A escolha considera preferência, avaliação e tolerância.",
+      rationale: "Exercício planejado é uma das opções de cuidado, e nenhuma modalidade é melhor para todos. A escolha leva em conta preferência, avaliação e tolerância.",
       findingsUsed: [`Sintoma registrado: ${regions.join(", ")}`, "Triagem sem alerta relatado", "Sem sintoma irradiado registrado"],
       inclusion: ["Dor lombar relatada", "Sem alerta na triagem", "Sem irradiação registrada"],
       exclusion: ["Irradiação ou piora neurológica", "Alerta na triagem", "Crise aguda (avaliar caso a caso)"],
@@ -172,5 +172,5 @@ export function suggest(assessment: Assessment): SuggestionResult {
       groups: [],
     };
   }
-  return { ...base, status: "ok", headline: `${groups.length} conjunto(s) de opções compatíveis com o registrado`, missing: [], groups };
+  return { ...base, status: "ok", headline: `${groups.length} conjunto(s) de opções que combinam com a avaliação`, missing: [], groups };
 }

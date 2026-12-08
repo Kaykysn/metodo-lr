@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, ClipboardList, Dumbbell, LineChart, Library, BookOpen, UserCog, Menu, X, RotateCcw, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, ClipboardList, Dumbbell, LineChart, Library, BookOpen, UserCog, Menu, X, RotateCcw, LogOut, PersonStanding, BicepsFlexed, BadgeCheck } from "lucide-react";
 import Logo from "@/components/brand/Logo";
 import ThemeSelector from "@/components/appearance/ThemeSelector";
 import { useData } from "@/components/providers/DataProvider";
@@ -12,8 +12,11 @@ import { DEMO_ACTORS } from "@/lib/data/seed";
 import { ROLE_LABEL } from "@/lib/domain/roles";
 import { DEMO_SCENARIOS, isDemoScenario } from "@/lib/subscription/simulation";
 import { TrialBanner } from "@/components/subscription/PlanNotices";
+import { AREA_LABEL, AREA_PATH, type AreaAccess } from "@/lib/domain/professional-areas";
 
-const NAV = [
+type NavItem = { label: string; href: string; icon: typeof LayoutDashboard };
+
+const NAV: NavItem[] = [
   { label: "Visão geral", href: "/app", icon: LayoutDashboard },
   { label: "Alunos", href: "/app/alunos", icon: Users },
   { label: "Avaliações", href: "/app/avaliacoes", icon: ClipboardList },
@@ -29,10 +32,16 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function navFor(areas: AreaAccess | null): NavItem[] {
+  const panels: NavItem[] = (areas?.areas ?? []).map((a) => ({ label: AREA_LABEL[a], href: AREA_PATH[a], icon: a === "pilates" ? PersonStanding : BicepsFlexed }));
+  return [NAV[0], ...panels, ...NAV.slice(1)];
+}
+
 function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const { areas } = useData();
   return (
     <ul className="space-y-0.5">
-      {NAV.map(({ label, href, icon: Icon }) => {
+      {navFor(areas).map(({ label, href, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (
           <li key={href}>
@@ -59,6 +68,11 @@ function SecondaryArea({ onNavigate }: { onNavigate?: () => void }) {
   const [confirmReset, setConfirmReset] = useState(false);
   return (
     <div className="space-y-4 border-t border-theme-border pt-4">
+      {(actor.role === "teacher" || actor.role === "physiotherapist") && (
+        <Link href="/app/areas" onClick={onNavigate} className="flex min-h-[44px] items-center gap-3 rounded-control px-3 text-[15px] text-theme-muted hover:bg-theme-secondary hover:text-theme-text">
+          <BadgeCheck className="h-[18px] w-[18px]" aria-hidden="true" /> Áreas profissionais
+        </Link>
+      )}
       <Link href="/conta/acesso" onClick={onNavigate} className="flex min-h-[44px] items-center gap-3 rounded-control px-3 text-[15px] text-theme-muted hover:bg-theme-secondary hover:text-theme-text">
         <UserCog className="h-[18px] w-[18px]" aria-hidden="true" /> Plano e acesso
       </Link>

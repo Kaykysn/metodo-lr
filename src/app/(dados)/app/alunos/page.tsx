@@ -152,7 +152,7 @@ export default function AlunosPage() {
       {canWrite && canAdd && (
         <Panel className="p-5">
           <form onSubmit={create} className="grid gap-4 md:grid-cols-3" noValidate>
-            <Field label="Nome curto ou apelido" htmlFor="dn" required hint="Evite nome completo; o código é gerado automaticamente." error={err ?? undefined}>
+            <Field label="Nome curto ou apelido" htmlFor="dn" required hint="Evite o nome completo. O código é criado sozinho." error={err ?? undefined}>
               <input id="dn" className={inputClass} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} aria-invalid={!!err} />
             </Field>
             <Field label="Objetivo" htmlFor="gl">

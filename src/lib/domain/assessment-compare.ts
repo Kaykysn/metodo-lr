@@ -1,8 +1,9 @@
 import type { Assessment } from "./types";
 import { evaluateTriage } from "./triage";
+import { COMPOSITION_METRICS, calculationLabel, compositionOf, formatCompositionValue, hasCompositionData, instrumentLabel, phaseAngleName, phaseAngles, setupLabel } from "./body-composition";
 
 export interface CompareLine {
-  section: "Contexto" | "Triagem" | "Sintomas" | "Medidas" | "Metas";
+  section: "Contexto" | "Triagem" | "Sintomas" | "Medidas" | "Composição corporal" | "Metas";
   label: string;
   a: string;
   b: string;
@@ -51,6 +52,41 @@ export function compareAssessments(a: Assessment, b: Assessment, regionLabel: (i
   for (const k of keys) {
     const ref = testsA.get(k) ?? testsB.get(k)!;
     push("Medidas", `${ref.name.trim()} (${ref.unit.trim() || "sem unidade"})`, testText(testsA.get(k)), testText(testsB.get(k)));
+  }
+
+  const ca = compositionOf(a.blocks);
+  const cb = compositionOf(b.blocks);
+  if (!hasCompositionData(ca) && !hasCompositionData(cb)) {
+    push("Composição corporal", "Composição corporal", "não medida", "não medida");
+  } else {
+    const inst = (c: typeof ca, x: Assessment) => (hasCompositionData(c) ? `${instrumentLabel(c)} (${fmtDate(c.date || x.date)})` : "não medida");
+    push("Composição corporal", "Método e aparelho", inst(ca, a), inst(cb, b));
+    push("Composição corporal", "Ficha técnica", hasCompositionData(ca) ? setupLabel(ca) : "não medida", hasCompositionData(cb) ? setupLabel(cb) : "não medida");
+    for (const m of COMPOSITION_METRICS) {
+      if (ca.values[m.key] === null && cb.values[m.key] === null) continue;
+      const t = (c: typeof ca) => (!hasCompositionData(c) ? NOT_RECORDED : formatCompositionValue(m.key, c.values[m.key]));
+      const unit = m.key === "phaseAngle" ? `${m.unit}, aparelho` : m.unit;
+      push("Composição corporal", `${m.label} (${unit})`, t(ca), t(cb));
+    }
+    const angleMap = (c: typeof ca) => new Map(phaseAngles(c).map((p) => [`${p.frequencyKhz}|${p.segment}`, p]));
+    const aa = angleMap(ca);
+    const ab = angleMap(cb);
+    for (const k of Array.from(new Set([...aa.keys(), ...ab.keys()])).sort()) {
+      const ref = aa.get(k) ?? ab.get(k)!;
+      const t = (m: Map<string, { degrees: number }>, c: typeof ca) => (!hasCompositionData(c) ? NOT_RECORDED : m.has(k) ? `${m.get(k)!.degrees.toLocaleString("pt-BR")}°` : "não calculado");
+      push("Composição corporal", `${phaseAngleName(ref.frequencyKhz, ref.segment)} (calculado de R e Xc)`, t(aa, ca), t(ab, cb));
+    }
+    const calcMap = (c: typeof ca) => new Map(c.calculations.map((x) => [x.equationId, x]));
+    const qa = calcMap(ca);
+    const qb = calcMap(cb);
+    for (const id of Array.from(new Set([...qa.keys(), ...qb.keys()]))) {
+      const t = (m: typeof qa, c: typeof ca) => {
+        if (!hasCompositionData(c)) return NOT_RECORDED;
+        const x = m.get(id);
+        return x ? `${formatCompositionValue(x.metric, x.value)} (versão ${x.equationVersion})` : "não calculada";
+      };
+      push("Composição corporal", `Estimativa: ${calculationLabel(qa.get(id) ?? qb.get(id)!).replace(/, versão.*$/, "")}`, t(qa, ca), t(qb, cb));
+    }
   }
 
   const goals = (x: Assessment) => x.blocks.synthesis.goals.filter((g) => g.trim()).join("; ") || "nenhuma definida";

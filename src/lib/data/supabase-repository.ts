@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Actor, Assessment, ExecutionLog, Trainee, TrainingPlan, PlanVersion } from "@/lib/domain/types";
-import { followUpProblem, type NoteInput, type Repository, type SaveReceipt, type SessionChangeInput, type SlotInput, type TeacherPlan, type TeacherPlanInput, type TeacherPixKey, type TeacherPixKeyInput, type StudentMonthlyPayment, type TeacherAvailability, type TeacherAvailabilityInput, type StudentSchedule, type StudentScheduleInput, type ScheduleOccurrence, type WeeklyReplacementBalance, type StudentExerciseFeedback, type StudentExerciseFeedbackInput, type TeacherNotification, type CancelOccurrenceResult } from "./repository";
+import { areaOf, type AreaAccess, type AreaEvent, type AreaRequest, type AreaRequestInput, type AreaRule, type Area } from "@/lib/domain/professional-areas";
+import { followUpProblem, templateProblem, type AdminAreaOverview, type AreaOverview, type AreaTemplate, type AreaTemplateInput, type NoteInput, type Repository, type SaveReceipt, type SessionChangeInput, type SlotInput, type TeacherPlan, type TeacherPlanInput, type TeacherPixKey, type TeacherPixKeyInput, type StudentMonthlyPayment, type TeacherAvailability, type TeacherAvailabilityInput, type StudentSchedule, type StudentScheduleInput, type ScheduleOccurrence, type WeeklyReplacementBalance, type StudentExerciseFeedback, type StudentExerciseFeedbackInput, type TeacherNotification, type CancelOccurrenceResult } from "./repository";
 import type { FollowUpData, FollowUpNote, SessionChange, WeeklySlot } from "@/lib/domain/schedule";
 import { emptyBlocks } from "./seed";
 import { migrateLegacyRegions } from "@/lib/domain/body-regions";
@@ -27,6 +28,26 @@ function toAssessment(r: any): Assessment {
     status: r.status === "completed" ? "completed" : "draft", date: r.assessment_date, blocks,
     legacy: r.schema_version === 1 ? r.data : undefined, updatedAt: r.updated_at, isDemo: false,
   };
+}
+
+const toAreaRequest = (r: any): AreaRequest => ({
+  id: r.id, userId: r.user_id, area: r.area, status: r.status, profession: r.profession, council: r.council ?? null,
+  registryNumber: r.registry_number ?? null, registryUf: r.registry_uf ?? null, note: r.note ?? "", decisionReason: r.decision_reason ?? null,
+  ruleId: r.rule_id ?? null, decidedBy: r.decided_by ?? null, decidedAt: r.decided_at ?? null, submissionCount: r.submission_count ?? 1, submittedAt: r.submitted_at,
+});
+const toAreaEvent = (r: any): AreaEvent => ({ id: r.id, requestId: r.request_id, area: r.area, action: r.action, actorId: r.actor_id ?? null, reason: r.reason ?? null, createdAt: r.created_at });
+const toAreaRule = (r: any): AreaRule => ({
+  id: r.id, area: r.area, profession: r.profession, council: r.council, active: r.active, legalBasis: r.legal_basis ?? "",
+  sourceUrl: r.source_url ?? null, verifiedOn: r.verified_on ?? null, note: r.note ?? "",
+});
+const toTemplate = (r: any): AreaTemplate => ({
+  id: r.id, ownerId: r.owner_id, area: r.area, modality: r.modality ?? "", title: r.title, description: r.description ?? "",
+  sessions: Array.isArray(r.sessions) ? r.sessions : [], createdAt: r.created_at, updatedAt: r.updated_at,
+});
+
+function rpcError(e: { message: string; code?: string } | null): never {
+  const known = e?.code === "22023" || e?.code === "42501" || e?.code === "53400" || e?.code === "P0002";
+  throw new Error(known && e?.message ? e.message : "Não foi possível concluir agora. Tente de novo.");
 }
 
 const toVersion = (r: any): PlanVersion => ({
@@ -94,7 +115,7 @@ export class SupabaseRepository implements Repository {
     let q = this.db.from("training_plans").select("*, plan_versions(*)");
     if (traineeId) q = q.eq("trainee_id", traineeId);
     return must(await q).map((r: any) => ({
-      id: r.id, traineeId: r.trainee_id, ownerId: r.owner_id, title: r.title, goal: r.goal, startDate: r.start_date,
+      id: r.id, traineeId: r.trainee_id, ownerId: r.owner_id, area: areaOf(r.area), title: r.title, goal: r.goal, startDate: r.start_date,
       weeks: r.weeks, frequencyPerWeek: r.frequency_per_week, isDemo: false,
       versions: (r.plan_versions ?? []).map(toVersion).sort((x: PlanVersion, y: PlanVersion) => x.number - y.number),
     })) as TrainingPlan[];
@@ -105,7 +126,7 @@ export class SupabaseRepository implements Repository {
   async savePlan(actor: Actor, plan: TrainingPlan) {
     must(
       await this.db.from("training_plans").upsert({
-        id: plan.id, trainee_id: plan.traineeId, owner_id: actor.id, title: plan.title, goal: plan.goal,
+        id: plan.id, trainee_id: plan.traineeId, owner_id: actor.id, area: plan.area ?? null, title: plan.title, goal: plan.goal,
         start_date: plan.startDate, weeks: plan.weeks, frequency_per_week: plan.frequencyPerWeek,
       })
     );
@@ -753,5 +774,71 @@ export class SupabaseRepository implements Repository {
       fullName: r.teacher_full_name ?? "",
       institution: r.institution ?? null,
     }));
+  }
+
+  async getAreaAccess(actor: Actor): Promise<AreaAccess> {
+    const [prof, reqs] = await Promise.all([
+      this.db.from("profiles").select("area_legacy, role").eq("id", actor.id).maybeSingle(),
+      this.db.from("professional_area_requests").select("area, status").eq("user_id", actor.id),
+    ]);
+    const p = must(prof) as { area_legacy?: boolean; role?: string } | null;
+    const areas = (must(reqs) as { area: string; status: string }[]).filter((r) => r.status === "aprovado").map((r) => areaOf(r.area)).filter((a): a is Area => !!a);
+    return { areas: Array.from(new Set(areas)), unclassified: !!p?.area_legacy || p?.role === "pe_student" };
+  }
+  async getMyAreas(actor: Actor): Promise<AreaOverview> {
+    const [reqs, evs, rules] = await Promise.all([
+      this.db.from("professional_area_requests").select("*").eq("user_id", actor.id),
+      this.db.from("professional_area_events").select("*").eq("user_id", actor.id).order("created_at"),
+      this.db.from("professional_area_rules").select("*"),
+    ]);
+    return { requests: must(reqs).map(toAreaRequest), events: must(evs).map(toAreaEvent), rules: must(rules).map(toAreaRule) };
+  }
+  async submitAreaRequest(_actor: Actor, i: AreaRequestInput): Promise<AreaRequest> {
+    const { data, error } = await this.db.rpc("submit_area_request", {
+      p_area: i.area, p_profession: i.profession, p_council: i.council, p_registry_number: i.council ? i.registryNumber : null,
+      p_registry_uf: i.council ? i.registryUf : null, p_note: i.note,
+    });
+    if (error) rpcError(error);
+    return toAreaRequest(data);
+  }
+  async adminListAreaRequests(_actor: Actor): Promise<AdminAreaOverview> {
+    const [reqs, evs, rules] = await Promise.all([
+      this.db.from("professional_area_requests").select("*, profiles!professional_area_requests_user_id_fkey(full_name, email)").order("submitted_at", { ascending: false }).limit(500),
+      this.db.from("professional_area_events").select("*").order("created_at").limit(2000),
+      this.db.from("professional_area_rules").select("*").order("id"),
+    ]);
+    return {
+      items: must(reqs).map((r: any) => ({ ...toAreaRequest(r), fullName: r.profiles?.full_name ?? "", email: r.profiles?.email ?? "" })),
+      events: must(evs).map(toAreaEvent),
+      rules: must(rules).map(toAreaRule),
+    };
+  }
+  async adminDecideAreaRequest(_actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest> {
+    const { data, error } = await this.db.rpc("admin_decide_area_request", { p_request: id, p_decision: decision, p_reason: reason });
+    if (error) rpcError(error);
+    return toAreaRequest(data);
+  }
+  async adminSetAreaRule(_actor: Actor, r: AreaRule): Promise<AreaRule> {
+    const { data, error } = await this.db.rpc("admin_set_area_rule", {
+      p_id: r.id, p_active: r.active, p_legal_basis: r.legalBasis, p_source_url: r.sourceUrl, p_verified_on: r.verifiedOn, p_note: r.note,
+    });
+    if (error) rpcError(error);
+    return toAreaRule(data);
+  }
+
+  async listTemplates(_actor: Actor, area: Area): Promise<AreaTemplate[]> {
+    return must(await this.db.from("area_templates").select("*").eq("area", area).order("updated_at", { ascending: false })).map(toTemplate);
+  }
+  async saveTemplate(_actor: Actor, t: AreaTemplateInput): Promise<AreaTemplate> {
+    const why = templateProblem(t);
+    if (why) throw new Error(why);
+    const row = { modality: t.modality, title: t.title.trim(), description: t.description, sessions: t.sessions, updated_at: new Date().toISOString() };
+    const res = t.id
+      ? await this.db.from("area_templates").update(row).eq("id", t.id).select().single()
+      : await this.db.from("area_templates").insert({ ...row, area: t.area }).select().single();
+    return toTemplate(must(res));
+  }
+  async deleteTemplate(_actor: Actor, id: string): Promise<void> {
+    must(await this.db.from("area_templates").delete().eq("id", id));
   }
 }

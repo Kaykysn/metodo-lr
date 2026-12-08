@@ -88,9 +88,9 @@ export const PLANS: readonly CatalogPlan[] = [
     highlights: [
       "Até 100 alunos ativos",
       "Tudo do Evolução",
-      "Opções de exercício ligadas à avaliação (motor de regras)",
-      "Painel de volume semanal, adesão e filtros",
-      "Suporte humano prioritário de uso",
+      "Sugestões de exercícios a partir da avaliação",
+      "Painel com volume semanal, adesão e filtros",
+      "Atendimento prioritário, feito por pessoas",
     ],
   }),
 ];
@@ -129,12 +129,12 @@ export const FEATURE_LABEL: Record<Feature, string> = {
   practitioner_area: "Área do aluno com treino aprovado",
   history_print: "Histórico e impressão básica",
   basic_progress: "Evolução básica: dor, medidas e carga por exercício",
-  access_billing_help: "Ajuda de uso e canal para acesso e cobrança",
+  access_billing_help: "Ajuda para usar o sistema e contato para acesso e cobrança",
   plan_reuse: "Reaproveitar um treino como novo rascunho",
   assessment_compare: "Comparar duas avaliações lado a lado",
-  rule_suggestions: "Opções de exercícios ligadas à avaliação, pelo motor de regras",
-  consolidated_dashboard: "Painel consolidado: volume semanal, adesão e filtros",
-  priority_support: "Suporte humano prioritário de uso",
+  rule_suggestions: "Sugestões de exercícios a partir da avaliação",
+  consolidated_dashboard: "Painel com volume semanal, adesão e filtros",
+  priority_support: "Atendimento prioritário, feito por pessoas",
 };
 
 export function cheapestPlanWith(feature: Feature): CatalogPlan {
@@ -163,7 +163,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
 export function recommendPlan(input: { activeTrainees: number; wantsReuse: boolean; wantsAdvanced: boolean }): { planId: PlanId | null; reason: string } {
   const n = Math.max(0, Math.floor(input.activeTrainees));
   if (n > getPlan("completo").activeTraineeLimit) return { planId: null, reason: `Nenhum plano atual atende mais de ${getPlan("completo").activeTraineeLimit} alunos ativos.` };
-  if (input.wantsAdvanced || n > getPlan("evolucao").activeTraineeLimit) return { planId: "completo", reason: input.wantsAdvanced ? "Você quer opções ligadas à avaliação ou o painel consolidado." : `Mais de ${getPlan("evolucao").activeTraineeLimit} alunos ativos.` };
+  if (input.wantsAdvanced || n > getPlan("evolucao").activeTraineeLimit) return { planId: "completo", reason: input.wantsAdvanced ? "Você quer sugestões a partir da avaliação ou o painel completo." : `Mais de ${getPlan("evolucao").activeTraineeLimit} alunos ativos.` };
   if (input.wantsReuse || n > getPlan("essencial").activeTraineeLimit) return { planId: "evolucao", reason: input.wantsReuse ? "Você quer reaproveitar treinos ou comparar avaliações." : `Mais de ${getPlan("essencial").activeTraineeLimit} alunos ativos.` };
   return { planId: "essencial", reason: `Até ${getPlan("essencial").activeTraineeLimit} alunos e montagem manual.` };
 }

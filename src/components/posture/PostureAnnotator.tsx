@@ -335,7 +335,7 @@ export default function PostureAnnotator({ store, actor, set, photo, url, onClos
   const confirmMirror = async (mirrored: boolean) => {
     try {
       const transforms = mirrored
-        ? [...photo.transforms, { kind: "espelhamento horizontal" as const, at: new Date().toISOString(), by: actor.id, effect: "Imagem exibida espelhada; marcações existentes espelhadas e lados direito/esquerdo trocados." }]
+        ? [...photo.transforms, { kind: "espelhamento horizontal" as const, at: new Date().toISOString(), by: actor.id, effect: "Imagem espelhada. As marcações também foram espelhadas, e os lados direito e esquerdo trocaram." }]
         : photo.transforms;
       const next = await store.updatePhoto(actor, set, view, { mirrorConfirmed: mirrored, transforms });
       onSetChange(next);
@@ -541,7 +541,7 @@ export default function PostureAnnotator({ store, actor, set, photo, url, onClos
 
         <section className="mb-3 space-y-2">
           <h3 className="text-sm font-semibold">Escala das distâncias</h3>
-          <p className="text-xs text-[#cdcbc6]">Com calibração, as distâncias saem em cm. Sem calibração, escolha dois pontos para expressar as distâncias em % desse segmento; sem nenhum dos dois, ficam em pixels.</p>
+          <p className="text-xs text-[#cdcbc6]">Com calibração, as distâncias saem em cm. Sem calibração, escolha dois pontos e as distâncias saem em % desse trecho. Sem nenhum dos dois, ficam em pixels.</p>
           <div className="grid grid-cols-2 gap-2">
             {(["from", "to"] as const).map((k) => (
               <label key={k} className="block text-sm">{k === "from" ? "De" : "Até"}

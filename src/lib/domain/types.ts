@@ -1,5 +1,7 @@
 import type { Role } from "./roles";
 import type { ModalityType } from "@/lib/volume";
+import type { BodyComposition } from "./body-composition";
+import type { Area } from "./professional-areas";
 
 export type ISODate = string;
 export type ISODateTime = string;
@@ -100,6 +102,7 @@ export interface AssessmentBlocks {
     sitToStandDifficulty: Answer;
     observations: string;
   };
+  composition?: BodyComposition;
   synthesis: {
     goals: string[];
     limitations: string;
@@ -156,6 +159,7 @@ export interface PrescribedExercise {
   tempo?: string;
   holdSeconds?: number | null;
   rehab?: RehabContext;
+  adaptation?: string;
 }
 
 export interface RehabContext {
@@ -171,6 +175,8 @@ export interface TrainingSession {
   id: string;
   name: string;
   items: PrescribedExercise[];
+  modality?: string;
+  notes?: string;
 }
 
 export type PlanStatus = "draft" | "approved" | "published" | "superseded";
@@ -197,6 +203,7 @@ export interface TrainingPlan {
   id: string;
   traineeId: string;
   ownerId: string;
+  area?: Area | null;
   title: string;
   goal: string;
   startDate: ISODate;

@@ -110,7 +110,7 @@ function AvaliacaoPanel({ data }: { data: DemoCase["avaliacao"] }) {
             </div>
           ))}
         </dl>
-        <p className="mt-4 text-xs text-theme-muted">Esquema vetorial provisório dos grupos musculares superficiais. Não é ilustração anatômica validada.</p>
+        <p className="mt-4 text-xs text-theme-muted">Desenho simplificado dos músculos da superfície. Não é uma ilustração anatômica validada.</p>
       </div>
     </div>
   );

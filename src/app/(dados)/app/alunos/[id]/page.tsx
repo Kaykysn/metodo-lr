@@ -333,7 +333,7 @@ export default function AlunoDetailPage() {
                       <Copy className="w-4 h-4 mr-1.5" /> Copiar chave
                     </Button>
                   </div>
-                  <p className="text-sm text-theme-muted">Compartilhe esta chave com o aluno para pagamento da mensalidade. A baixa é feita manualmente pelo professor após conferir o extrato.</p>
+                  <p className="text-sm text-theme-muted">Passe esta chave para o aluno pagar a mensalidade. Depois de conferir o extrato, você mesmo marca o pagamento como recebido.</p>
                 </div>
               ) : (
                 <div className="p-4 rounded-panel border border-status-caution-border bg-status-caution-bg text-status-caution-fg text-sm">

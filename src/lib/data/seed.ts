@@ -1,10 +1,12 @@
 import type { Actor, Assessment, AssessmentBlocks, ExecutionLog, Trainee, TrainingPlan } from "@/lib/domain/types";
 import { defaultPrescription } from "@/lib/domain/plans";
 import { EXERCISE_BY_ID } from "@/lib/domain/exercise-library";
+import { emptyComposition } from "@/lib/domain/body-composition";
 
 export const DEMO_ACTORS: Actor[] = [
   { id: "prof_a", name: "Prof. Leandro (demonstração)", role: "teacher" },
   { id: "prof_b", name: "Prof. Camila (demonstração)", role: "teacher" },
+  { id: "prof_c", name: "Profa. Renata, cadastro novo (demonstração)", role: "teacher" },
   { id: "est_1", name: "Estudante Júlia (demonstração)", role: "pe_student", supervisorId: "prof_a" },
   { id: "aluno_142", name: "Aluno AL-0142 (demonstração)", role: "practitioner", traineeId: "tr_0142" },
   { id: "admin_1", name: "Administração (demonstração)", role: "admin" },
@@ -25,6 +27,7 @@ export function emptyBlocks(): AssessmentBlocks {
       relevantActivities: "",
     },
     functional: { tests: [], sitToStandDifficulty: { state: "unanswered" }, observations: "" },
+    composition: emptyComposition(),
     synthesis: { goals: [], limitations: "", nextSteps: "", pending: [] },
   };
 }
@@ -62,6 +65,21 @@ export function buildSeed() {
         ],
         sitToStandDifficulty: NO,
         observations: "Boa coordenação; precisa aprender o padrão de dobrar o quadril.",
+      },
+      composition: {
+        ...emptyComposition(),
+        method: "bioimpedancia",
+        technology: "frequencia_unica",
+        configuration: "mao_pe",
+        frequenciesKhz: [50],
+        manufacturer: "Aparelho fictício",
+        model: "BIA-50 (demonstração)",
+        protocol: "Deitada 10 min antes, eletrodos mão-pé do lado direito",
+        conditions: { fasting: { state: "yes" }, hydration: "habitual", time: "07:30", exerciseBefore: NO },
+        responsible: { id: "prof_a", name: "Prof. Leandro (demonstração)" },
+        subject: { sex: "feminino", ageYears: 38, healthyAdult: { state: "yes" } },
+        values: { ...emptyComposition().values, weightKg: 64.2, heightCm: 165, fatPercent: 29.4, muscleMassKg: 24.8, bodyWaterL: 33.1, bmrKcal: 1352 },
+        raw: [{ id: "rw_demo_50", frequencyKhz: 50, segment: "corpo_inteiro", resistanceOhm: 560, reactanceOhm: 62 }],
       },
       synthesis: { goals: ["Treinar 3x por semana durante 8 semanas", "Aprender os padrões básicos com boa técnica"], limitations: "Nenhuma limitação relatada.", nextSteps: "Montar treino global A/B.", pending: [] },
     },
@@ -119,6 +137,7 @@ export function buildSeed() {
     weeks: 8,
     frequencyPerWeek: 3,
     isDemo: true,
+    area: "musculacao",
     versions: [
       {
         id: "pv_0142_1",
@@ -130,6 +149,77 @@ export function buildSeed() {
         sourceAssessmentVersion: 1,
         suggestionTrace: { ruleIds: ["R1-forca-global-iniciante"], ruleVersion: "regras-v1.0.0 (2026-11-06)", findingsUsed: ["Experiência: iniciante"], generatedAt: now },
         manualDraft: false,
+        authorId: "prof_a",
+        createdAt: now,
+        approvedBy: "prof_a",
+        approvedAt: now,
+        publishedAt: now,
+        changeNote: "Primeira versão",
+      },
+    ],
+  };
+
+  const pil = (id: string, adaptation?: string) => {
+    const p = defaultPrescription(EXERCISE_BY_ID.get(id)!);
+    if (adaptation) p.adaptation = adaptation;
+    return p;
+  };
+  const pilates142: TrainingPlan = {
+    id: "pl_0142_pil",
+    traineeId: "tr_0142",
+    ownerId: "prof_a",
+    title: "Pilates — mobilidade e controle",
+    goal: "Ganhar força geral e disposição",
+    startDate: "2027-02-03",
+    weeks: 8,
+    frequencyPerWeek: 1,
+    isDemo: true,
+    area: "pilates",
+    versions: [
+      {
+        id: "pv_0142_pil_1",
+        planId: "pl_0142_pil",
+        number: 1,
+        status: "published",
+        sessions: [
+          { id: "ss_pil_solo", name: "A", modality: "solo", notes: "Comece com 3 minutos de respiração lateral, deitada.", items: [pil("pilates-hundred", "Pernas apoiadas no colchonete"), pil("pilates-bridge"), pil("pilates-spine-stretch")] },
+          { id: "ss_pil_ref", name: "B", modality: "reformer", items: [pil("reformer-footwork"), pil("reformer-elephant", "Amplitude menor nas primeiras semanas")] },
+        ],
+        sourceAssessmentId: "av_0142_1",
+        sourceAssessmentVersion: 1,
+        suggestionTrace: null,
+        manualDraft: true,
+        authorId: "prof_a",
+        createdAt: now,
+        approvedBy: "prof_a",
+        approvedAt: now,
+        publishedAt: now,
+        changeNote: "Primeira versão",
+      },
+    ],
+  };
+
+  const legacy157: TrainingPlan = {
+    id: "pl_0157_old",
+    traineeId: "tr_0157",
+    ownerId: "prof_a",
+    title: "Retorno ao treino — fase 1",
+    goal: "Voltar a treinar com menos dor nas costas",
+    startDate: "2026-11-02",
+    weeks: 6,
+    frequencyPerWeek: 2,
+    isDemo: true,
+    versions: [
+      {
+        id: "pv_0157_old_1",
+        planId: "pl_0157_old",
+        number: 1,
+        status: "published",
+        sessions: [{ id: "ss_old_a", name: "A", items: [pil("pilates-bridge"), pil("seated-row")] }],
+        sourceAssessmentId: "av_0157_1",
+        sourceAssessmentVersion: 1,
+        suggestionTrace: null,
+        manualDraft: true,
         authorId: "prof_a",
         createdAt: now,
         approvedBy: "prof_a",
@@ -167,5 +257,5 @@ export function buildSeed() {
     });
   });
 
-  return { trainees, assessments: [a142, a157, a203], plans: [plan142], logs };
+  return { trainees, assessments: [a142, a157, a203], plans: [plan142, pilates142, legacy157], logs };
 }

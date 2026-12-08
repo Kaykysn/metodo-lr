@@ -222,7 +222,7 @@ export class SupabaseCatalogRepo implements CatalogRepo {
       .single();
     if (ins.error) {
       await this.db.storage.from("exercise-media").remove([path, ...(thumbPath ? [thumbPath] : [])]);
-      throw new CatalogError("O vídeo foi enviado, mas não pôde ser registrado. Nada ficou salvo; tente de novo.");
+      throw new CatalogError("O vídeo foi enviado, mas não conseguimos registrá-lo. Nada ficou salvo. Tente de novo.");
     }
     await this.verifyVideo((ins.data as CatalogMedia).id);
     return ins.data as CatalogMedia;

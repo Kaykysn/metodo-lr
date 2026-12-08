@@ -31,7 +31,7 @@ export default function PlansSummary() {
           ))}
           <p>
             <ShieldNote />
-            A aprovação é individual; a contagem dos 30 dias começa no primeiro acesso.
+            Cada pedido é aprovado à parte. Os 30 dias começam a contar no primeiro acesso.
           </p>
         </ul>
       </div>

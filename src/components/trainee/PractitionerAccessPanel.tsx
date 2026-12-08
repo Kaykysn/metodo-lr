@@ -56,7 +56,7 @@ export default function PractitionerAccessPanel({ traineeId, demo, archived }: {
     return (
       <Panel className="p-5">
         <h2 className="text-lg font-bold">Acesso do aluno</h2>
-        <p className="mt-2 text-sm text-theme-muted">Na conta real, você digita aqui o e-mail do aluno e ele recebe um convite para ver o treino disponibilizado e registrar o que fez.</p>
+        <p className="mt-2 text-sm text-theme-muted">Na conta real, você digita aqui o e-mail do aluno. Ele recebe um convite para ver o treino que você liberou e anotar o que fez.</p>
       </Panel>
     );
   }
@@ -124,7 +124,7 @@ export default function PractitionerAccessPanel({ traineeId, demo, archived }: {
       {state && (
         <div className="space-y-4">
           <p className="text-sm text-theme-muted">
-            {status === "none" && "O aluno recebe um convite por e-mail, cria a senha e passa a ver só o treino que você disponibilizar nesta ficha, além de registrar o que fez."}
+            {status === "none" && "O aluno recebe um convite por e-mail e cria a senha. A partir daí, ele vê só o treino que você liberar nesta ficha e anota o que fez."}
             {status === "invited" && (
               <>
                 Convite enviado para <strong className="text-theme-text">{state.email}</strong> em {when(state.invited_at)}
@@ -140,7 +140,7 @@ export default function PractitionerAccessPanel({ traineeId, demo, archived }: {
           </p>
 
           {state.mail !== "ready" && status !== "active" && (
-            <InfoNote tone="caution">O envio de e-mails não está pronto no servidor. O convite é criado mesmo assim e o link aparece aqui para você mandar ao aluno.</InfoNote>
+            <InfoNote tone="caution">O envio de e-mails ainda não está funcionando. O convite foi criado mesmo assim, e o link aparece aqui para você mandar ao aluno.</InfoNote>
           )}
 
           {!archived && status !== "active" && status !== "blocked" && (
@@ -177,7 +177,7 @@ export default function PractitionerAccessPanel({ traineeId, demo, archived }: {
                   {OUTCOME[result.email_outcome]} O link vale por {result.validity} e só funciona uma vez.
                   {result.link && " Copie o link abaixo e mande só para o aluno."}
                   {!result.link && !result.emailed && result.kind === "password" &&
-                    " Por segurança, o link de nova senha não aparece aqui: peça ao aluno para usar “Esqueci minha senha” na tela de login. Tente reenviar mais tarde."}
+                    " Por segurança, o link de nova senha não aparece aqui. Peça ao aluno para usar “Esqueci minha senha” na tela de login, ou tente reenviar mais tarde."}
                 </span>
               </p>
               {result.link && (

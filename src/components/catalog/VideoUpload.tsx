@@ -109,7 +109,7 @@ export default function VideoUpload({ repo, exerciseId, exerciseName, onDone, on
         <input id={`${id}-t`} className={inputClass} maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex.: vista lateral, execução lenta" />
       </Field>
       <p className="text-xs text-theme-muted">
-        O vídeo fica privado: só você vê. Vídeos gravados no celular podem guardar a localização da gravação nos metadados; se isso importar, exporte uma cópia sem localização antes de enviar.
+        O vídeo fica privado: só você vê. Vídeos gravados no celular podem guardar o local da gravação. Se isso importar, exporte uma cópia sem localização antes de enviar.
         Não envie vídeos de alunos sem a autorização deles.
       </p>
       {error && <ErrorNote>{error}</ErrorNote>}

@@ -12,8 +12,8 @@ import BodyMapDemo from "./BodyMapDemo";
 import ReavaliacaoPhoto from "./ReavaliacaoPhoto";
 
 const STEPS = [
-  { id: "avaliacao", title: "Avaliação", text: "Objetivo, rotina, triagem de segurança, queixa no mapa corporal e testes com unidade e data. Dado ausente fica marcado como ausente." },
-  { id: "planejamento", title: "Planejamento", text: "Regras transparentes mostram opções compatíveis com o que foi registrado. Você monta as sessões, define a dose e aprova cada versão." },
+  { id: "avaliacao", title: "Avaliação", text: "Objetivo, rotina, triagem de segurança, queixas no mapa corporal e testes com unidade e data. O que não foi medido aparece como não medido." },
+  { id: "planejamento", title: "Planejamento", text: "O sistema sugere exercícios que combinam com a avaliação e mostra o motivo de cada um. Você monta as sessões, define a dose e aprova cada versão." },
   { id: "acompanhamento", title: "Acompanhamento", text: "O aluno vê só o treino aprovado e registra o que fez. Sintomas, carga e adesão aparecem em gráficos separados." },
 ] as const;
 
@@ -154,7 +154,7 @@ export function ReavaliacaoSection() {
           <p className="lr-eyebrow"><span className="lr-rule" aria-hidden="true" /> Reavaliação</p>
           <h2 id="reavaliacao-titulo" className="lr-display lr-display-lg">O que mudou<br /><em>desde a última avaliação.</em></h2>
           <p className="lr-section-copy mt-6">
-            Reavaliar não sobrescreve o treino em uso: gera uma proposta de nova versão para você revisar.
+            Uma reavaliação não muda o treino em uso. Ela gera uma proposta de nova versão, que você revisa antes.
           </p>
         </div>
       </div>
@@ -182,7 +182,7 @@ export function MapaSection() {
           <p className="lr-eyebrow"><span className="lr-rule" aria-hidden="true" /> Mapa corporal interativo</p>
           <h2 id="mapa-title" className="lr-display lr-display-lg">Por baixo<br /><em>da pele.</em></h2>
           <p className="lr-section-copy lr-map-copy">
-            De frente, o lado direito da pessoa aparece à sua esquerda; de costas, à direita. O mapa marca D e E com esse significado e registra região, intensidade de 0 a 10, como o aluno descreve o sintoma, irradiação e o que piora ou alivia.
+            Marque onde o aluno sente o sintoma. Para cada região, o mapa guarda a intensidade de 0 a 10, como ele descreve a sensação, se ela se espalha e o que piora ou alivia. As letras D e E indicam o lado da pessoa: de frente, o lado direito dela fica à sua esquerda.
           </p>
           <p className="lr-map-copy mt-6 text-sm">
             Veja uma região registrada na aba Avaliação do <a href="#demonstracao" className="font-semibold text-[var(--lr-gold-deep)] underline underline-offset-4">caso demonstrativo</a>.
@@ -190,7 +190,7 @@ export function MapaSection() {
           <ul className="mt-8">
             <Feature icon={MousePointerClick} title="Selecionar uma região não significa lesão." />
             <Feature icon={Gauge} title="Intensidade não informada não vira zero." />
-            <Feature icon={Keyboard} title="Lista equivalente para teclado e leitor de tela." />
+            <Feature icon={Keyboard} title="Também funciona pelo teclado e com leitor de tela." />
           </ul>
         </div>
         <BodyMapDemo />
@@ -207,7 +207,7 @@ export function TreinoSection() {
           <p className="lr-eyebrow"><span className="lr-rule" aria-hidden="true" /> Prescrição</p>
           <h2 id="treinos-title" className="lr-display lr-display-lg">Monte o treino<br /><em>com a avaliação ao lado.</em></h2>
           <p className="lr-section-copy mt-6">
-            Biblioteca com {EXERCISES.length} exercícios filtráveis por padrão de movimento, músculo, equipamento e modalidade. Sessões A, B e C, séries, repetições ou duração, carga, descanso, RPE ou RIR, regressão e progressão.
+            São {EXERCISES.length} exercícios, com filtro por padrão de movimento, músculo, equipamento e modalidade. Em cada sessão você define séries, repetições ou tempo, carga, descanso, esforço (RPE ou RIR), regressão e progressão.
           </p>
           <div className="lr-fluted mt-8 min-w-0">
             <figure className="lr-photo-card">
@@ -224,10 +224,10 @@ export function TreinoSection() {
           </div>
         </div>
         <ul className="grid content-start gap-x-8 sm:grid-cols-2">
-          <Feature icon={Layers} title="Elásticos e Pilates sem conversões inventadas">Molas, aparelho e montagem ficam registrados como são, sem conversão para kg.</Feature>
-          <Feature icon={ShieldCheck} title="Aprovação antes do aluno ver">Estudantes preparam rascunhos; o professor responsável aprova e disponibiliza.</Feature>
-          <Feature icon={Columns2} title="Planejado e executado separados">Esforço e dor também são registrados em campos diferentes.</Feature>
-          <Feature icon={History} title="Histórico de versões">Autor, data, avaliação de origem e regras usadas em cada versão.</Feature>
+          <Feature icon={Layers} title="Elásticos e Pilates sem conversões inventadas">Molas, aparelho e montagem ficam anotados como são, sem virar kg.</Feature>
+          <Feature icon={ShieldCheck} title="Aprovação antes do aluno ver">Estudantes preparam rascunhos. O professor responsável aprova e libera para o aluno.</Feature>
+          <Feature icon={Columns2} title="Planejado e executado separados">Esforço e dor também ficam em campos separados.</Feature>
+          <Feature icon={History} title="Histórico de versões">Cada versão guarda autor, data, avaliação de origem e regras usadas.</Feature>
         </ul>
       </div>
     </section>
@@ -241,10 +241,10 @@ export function EvolucaoSection() {
         <p className="lr-eyebrow"><span className="lr-rule" aria-hidden="true" /> Evolução</p>
         <h2 id="evolucao-title" className="lr-display lr-display-lg max-w-2xl">Dor, função, carga e adesão<br /><em>em gráficos separados.</em></h2>
         <p className="lr-section-copy mt-6">
-          Dor em escala fixa de 0 a 10, medidas funcionais com a própria unidade, volume de carga externa por semana e sessões concluídas com o denominador à vista. Semana sem registro não aparece como zero.
+          Dor de 0 a 10, cada teste na sua própria unidade, volume de carga por semana e sessões feitas comparadas com as previstas. Semana sem registro fica em branco, não vira zero.
         </p>
         <p className="mt-4 text-sm text-theme-muted">
-          Volume = repetições concluídas × carga externa (kg); peso corporal e elásticos não somam kg. O volume semanal do caso fictício está na aba Evolução do <a href="#demonstracao" className="font-semibold text-[var(--lr-gold-deep)] underline underline-offset-4">caso demonstrativo</a>.
+          Volume é repetições feitas × carga em kg. Peso do corpo e elástico não entram na soma. O volume semanal do caso fictício está na aba Evolução do <a href="#demonstracao" className="font-semibold text-[var(--lr-gold-deep)] underline underline-offset-4">caso demonstrativo</a>.
         </p>
       </div>
     </section>
@@ -259,7 +259,7 @@ export function MateriaisSection() {
           <p className="lr-eyebrow"><span className="lr-rule" aria-hidden="true" /> Evidências</p>
           <h2 id="materiais-title" className="lr-display lr-display-lg">Cada sugestão<br /><em>mostra de onde vem.</em></h2>
           <p className="lr-section-copy mt-6">
-            Cada sugestão guarda os achados usados, os critérios, as limitações e a referência. Onde não há fonte específica, a ficha diz isso.
+            Cada sugestão mostra o que da avaliação foi usado, os critérios, as limitações e a referência. Quando não existe uma fonte específica, a ficha avisa.
           </p>
         </div>
         <details>
@@ -274,7 +274,7 @@ export function MateriaisSection() {
           </ul>
         </details>
         <p className="text-sm text-theme-muted lg:col-span-2">
-          Ponto de partida, não revisão completa. <Link href="/login" className="font-semibold text-[var(--lr-gold-deep)] underline underline-offset-4">Bibliografia completa na área interna</Link>.
+          Um ponto de partida, não uma revisão completa. <Link href="/login" className="font-semibold text-[var(--lr-gold-deep)] underline underline-offset-4">Bibliografia completa na área interna</Link>.
         </p>
       </div>
     </section>

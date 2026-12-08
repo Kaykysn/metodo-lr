@@ -155,8 +155,8 @@ export default function CatalogBrowser() {
       {q.scope === "wger" && (
         <div className={selected || creating ? "hidden lg:block" : ""}>
         <InfoNote>
-          Exercícios importados do <a href="https://wger.de/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">wger</a>, base aberta mantida por voluntários. Nomes e descrições
-          sem tradução aparecem no original em inglês. Imagens e vídeos são exibidos direto da fonte, com autoria e licença.
+          Exercícios importados do <a href="https://wger.de/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">wger</a>, uma base aberta mantida por voluntários. O que ainda não
+          foi traduzido aparece em inglês. Imagens e vídeos vêm direto da fonte, com autoria e licença.
         </InfoNote>
         </div>
       )}
@@ -183,7 +183,7 @@ export default function CatalogBrowser() {
           </div>
         </div>
         {q.purpose && (
-          <p className="text-sm text-theme-muted">Foco de prescrição é uma classificação editorial do app, revisada aos poucos; não é um dado da fonte nem uma indicação para todos.</p>
+          <p className="text-sm text-theme-muted">O foco de prescrição é uma classificação feita por nós e revisada aos poucos. Não vem da fonte e não é uma indicação para todo mundo.</p>
         )}
         <button type="button" disabled={!activeFilters} onClick={() => setQ({ ...EMPTY_QUERY, scope: q.scope })} className="min-h-[44px] text-sm font-semibold text-theme-teal underline disabled:text-theme-muted disabled:no-underline">
           Limpar filtros

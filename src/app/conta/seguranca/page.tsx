@@ -99,7 +99,7 @@ function Conteudo() {
             Ao entrar, depois da senha, o site pede o código de 6 números do aplicativo autenticador.
           </p>
           <InfoNote>
-            Perdeu o celular? Fale com a equipe: a remoção do autenticador é feita pela administração do sistema, depois de confirmar sua identidade.
+            Perdeu o celular? Fale com a equipe. Depois de confirmar que é você, a administração remove o autenticador da sua conta.
           </InfoNote>
           <div className="flex flex-wrap gap-2">
             {isAdmin && <ButtonLink href="/admin">Ir para a administração</ButtonLink>}
@@ -111,9 +111,9 @@ function Conteudo() {
       return (
         <Panel className="space-y-4 p-6">
           {isAdmin ? (
-            <InfoNote tone="caution">Obrigatória para administradores: sem ela, a área de administração fica fechada para a sua conta.</InfoNote>
+            <InfoNote tone="caution">Obrigatória para administradores. Sem ela, a área de administração não abre para a sua conta.</InfoNote>
           ) : (
-            <p className="text-[15px]">Opcional. Com ela, quem descobrir a sua senha ainda não consegue entrar sem o seu celular.</p>
+            <p className="text-[15px]">Opcional. Com ela, mesmo quem descobrir a sua senha não entra sem o seu celular.</p>
           )}
           <p className="text-[15px] text-theme-muted">
             Você vai precisar de um aplicativo autenticador no celular, como Google Authenticator, Microsoft Authenticator ou 1Password.
@@ -141,7 +141,7 @@ function Conteudo() {
             if (!err) done();
             return err;
           }} />
-          <p className="text-sm text-theme-muted">Ao ativar, outros aparelhos conectados nesta conta saem e precisam entrar de novo.</p>
+          <p className="text-sm text-theme-muted">Ao ativar, os outros aparelhos conectados a esta conta saem e precisam entrar de novo.</p>
         </Panel>
       );
   }

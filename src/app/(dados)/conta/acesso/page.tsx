@@ -71,7 +71,7 @@ function Conteudo() {
     return (
       <Panel className="space-y-4 p-6">
         <p className="text-[15px]">
-          {session.reason === "unknown_role" ? "Seu perfil tem um papel que esta versão não reconhece. O acesso fica bloqueado até a equipe revisar o cadastro." : "Seu perfil ainda não foi encontrado. Saia e entre de novo; se continuar, fale com a equipe."}
+          {session.reason === "unknown_role" ? "Seu perfil tem um papel que esta versão não reconhece. O acesso fica bloqueado até a equipe revisar o cadastro." : "Não encontramos o seu cadastro. Saia e entre de novo. Se continuar, fale com a equipe."}
         </p>
         <ButtonLink href="/planos" variant="secondary">Ver planos</ButtonLink>
       </Panel>
@@ -108,7 +108,7 @@ function Conteudo() {
           <h2 className="text-lg font-bold">Plano</h2>
           <p className="mt-2 text-[15px] text-theme-muted">
             {who.role === "practitioner"
-              ? "Seu acesso vem do seu professor. Você não precisa contratar plano para ver o treino disponibilizado nem para registrar o que fez."
+              ? "Seu acesso vem do seu professor. Você não precisa contratar plano para ver o treino liberado nem para anotar o que fez."
               : "A administração não depende de plano de assinatura e não recebe acesso a dados de saúde por causa de um plano."}
           </p>
         </Panel>
@@ -125,10 +125,10 @@ function Conteudo() {
               {notice && notice.level !== "ended" && <Row label="Faltam">{notice.daysLeft} {notice.daysLeft === 1 ? "dia" : "dias"}</Row>}
             </dl>
             {a.phase === "expired" && (
-              <p className="mt-3 text-[15px]">Seus registros continuam guardados e nada foi apagado. Sem um plano pago, a conta fica em consulta: sem novos alunos, avaliações, treinos ou publicações.</p>
+              <p className="mt-3 text-[15px]">Nada foi apagado. Seus registros continuam guardados. Sem um plano pago, a conta fica só para consulta: não dá para criar alunos, avaliações ou treinos, nem liberar treinos.</p>
             )}
             {blockedReason === "expired" && !live && (
-              <p className="mt-3 text-[15px] text-theme-muted">Enquanto a contratação não abre, a área interna segue o controle de acesso atual. Fale com a equipe se precisar de renovação.</p>
+              <p className="mt-3 text-[15px] text-theme-muted">Enquanto a contratação não abre, o seu acesso segue as datas acima. Se precisar renovar, fale com a equipe.</p>
             )}
           </Panel>
 
@@ -252,10 +252,10 @@ function CheckoutReturn({ sub, reload }: { sub: SubscriptionRecord | null; reloa
   if (phase === "none") return null;
   const text =
     phase === "waiting"
-      ? "Pagamento enviado. Aguardando a confirmação do Asaas; isso costuma levar alguns segundos."
+      ? "Pagamento enviado. Falta a confirmação do Asaas, que costuma levar alguns segundos."
       : phase === "done"
         ? "Assinatura registrada. A situação acima mostra o que vale agora."
-        : "A confirmação ainda não chegou. Ela pode levar alguns minutos: atualize esta página mais tarde. Se o valor foi cobrado e o plano não aparecer, fale com a equipe.";
+        : "A confirmação ainda não chegou e pode levar alguns minutos. Atualize esta página mais tarde. Se o valor foi cobrado e o plano não aparecer, fale com a equipe.";
   return (
     <p role="status" aria-live="polite" className={`mt-4 rounded-control border p-3 text-[15px] ${phase === "late" ? "border-status-caution-border bg-status-caution-bg text-status-caution-fg" : "border-theme-border bg-theme-secondary"}`}>
       {text}
@@ -289,7 +289,7 @@ function CancelRenewal({ paidThrough, reload }: { paidThrough: string | null; re
       <p id="cancelar-titulo" className="font-semibold">Cancelar a renovação mensal?</p>
       <p>
         {valid
-          ? `Nenhuma nova cobrança será feita. O plano continua valendo até ${formatSaoPauloDate(paidThrough!)}; depois disso a conta fica em consulta, sem apagar nada.`
+          ? `Não haverá nova cobrança. O plano vale até ${formatSaoPauloDate(paidThrough!)}. Depois disso, a conta fica só para consulta, sem apagar nada.`
           : "A cobrança agendada será cancelada e nada será cobrado. Seus registros continuam guardados."}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -342,8 +342,8 @@ function Withdrawal({ reload }: { reload: () => Promise<void> }) {
         <p className="font-semibold">Desistência registrada.</p>
         <p>
           {r.refund === "requested"
-            ? `O reembolso de ${formatPrice(r.valueCents)} foi pedido à operadora do cartão e aparece na fatura conforme o prazo dela. A renovação foi cancelada e o acesso pago terminou; seus registros continuam guardados, em consulta.`
-            : `A renovação foi cancelada, mas o reembolso de ${formatPrice(r.valueCents)} não pôde ser pedido automaticamente agora. A equipe conclui o estorno e avisa por e-mail; até lá, o acesso pago continua.`}
+            ? `O reembolso de ${formatPrice(r.valueCents)} foi pedido à operadora do cartão e aparece na fatura no prazo dela. A renovação foi cancelada e o acesso pago terminou. Seus registros continuam guardados, só para consulta.`
+            : `A renovação foi cancelada, mas o reembolso de ${formatPrice(r.valueCents)} não pôde ser pedido automaticamente agora. A equipe faz o estorno e avisa por e-mail. Até lá, o acesso pago continua.`}
         </p>
         <p className="text-sm">
           Protocolo: <strong className="break-all">{r.protocol}</strong> · {formatSaoPauloDate(r.requestedAt)}.{" "}
@@ -366,7 +366,7 @@ function Withdrawal({ reload }: { reload: () => Promise<void> }) {
       return (
         <div role="group" aria-labelledby="desistencia-titulo" className={caution}>
           <p id="desistencia-titulo" className="font-semibold">Desistência registrada em {formatSaoPauloDate(w.requestedAt)}</p>
-          <p>O reembolso de {formatPrice(w.valueCents)} ainda não foi pedido à operadora do cartão. Tente de novo; se não der certo, a equipe conclui o estorno.</p>
+          <p>O reembolso de {formatPrice(w.valueCents)} ainda não foi pedido à operadora do cartão. Tente de novo. Se não der certo, a equipe faz o estorno.</p>
           <p className="text-sm">Protocolo: <strong className="break-all">{w.id}</strong></p>
           <button type="button" onClick={send} disabled={ui.status === "sending"} className="min-h-[44px] rounded-control bg-action px-4 text-sm font-semibold text-action-text hover:bg-action-hover disabled:cursor-wait disabled:opacity-60">
             {ui.status === "sending" ? "Pedindo o reembolso…" : "Pedir o reembolso de novo"}
@@ -380,8 +380,8 @@ function Withdrawal({ reload }: { reload: () => Promise<void> }) {
         <p className="font-semibold">Desistência pedida em {formatSaoPauloDate(w.requestedAt)}</p>
         <p>
           {w.status === "refunded"
-            ? `Reembolso de ${formatPrice(w.valueCents)} confirmado${w.refundedAt ? ` em ${formatSaoPauloDate(w.refundedAt)}` : ""}. O acesso pago foi encerrado; seus registros continuam guardados, em consulta.`
-            : `Reembolso de ${formatPrice(w.valueCents)} pedido à operadora do cartão; ele aparece na fatura conforme o prazo dela. O acesso pago foi encerrado; seus registros continuam guardados, em consulta.`}
+            ? `Reembolso de ${formatPrice(w.valueCents)} confirmado${w.refundedAt ? ` em ${formatSaoPauloDate(w.refundedAt)}` : ""}. O acesso pago terminou. Seus registros continuam guardados, só para consulta.`
+            : `Reembolso de ${formatPrice(w.valueCents)} pedido à operadora do cartão. Ele aparece na fatura no prazo dela. O acesso pago terminou. Seus registros continuam guardados, só para consulta.`}
         </p>
         <p className="text-sm">Protocolo: <strong className="break-all">{w.id}</strong></p>
       </div>
@@ -404,7 +404,7 @@ function Withdrawal({ reload }: { reload: () => Promise<void> }) {
     <div role="group" aria-labelledby="desistencia-titulo" className={caution}>
       <p id="desistencia-titulo" className="font-semibold">Desistir da assinatura e pedir o reembolso?</p>
       <p>
-        O valor de {formatPrice(data.valueCents)} é devolvido no cartão usado no pagamento. A renovação é cancelada e o acesso pago termina agora: a conta volta a ser só de consulta, sem apagar nada.
+        O valor de {formatPrice(data.valueCents)} volta para o cartão usado no pagamento. A renovação é cancelada e o acesso pago termina na hora. A conta fica só para consulta, sem apagar nada.
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={send} disabled={ui.status === "sending"} className="min-h-[44px] rounded-control bg-action px-4 text-sm font-semibold text-action-text hover:bg-action-hover disabled:cursor-wait disabled:opacity-60">

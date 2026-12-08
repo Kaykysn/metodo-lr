@@ -13,7 +13,7 @@ export default function ModuloDidaticoPage() {
         <h1 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Módulo didático de raciocínio clínico</h1>
       </header>
       <InfoNote tone="caution">
-        Caso de estudo do formato anterior, com instrumentos e termos de raciocínio especializado. Serve para estudo; não diagnostica, não substitui a avaliação do aluno em &ldquo;Avaliações&rdquo; e nada aqui é salvo.
+        Caso de estudo no formato antigo, com instrumentos e termos técnicos. É só para estudar: não faz diagnóstico, não substitui a avaliação do aluno em &ldquo;Avaliações&rdquo; e nada aqui fica salvo.
       </InfoNote>
       <GuidedAssessmentWorkflow isDemo />
     </div>

@@ -13,7 +13,7 @@ type Stage = "intro" | "checking" | "form" | "saving" | "done" | "invalid" | "un
 type Invalid = "expired" | "used" | "not_ready" | "bad_link";
 const INVALID_TEXT: Record<Invalid, string> = {
   expired: "Este link venceu. Peça um novo à equipe pelo mesmo e-mail.",
-  used: "Este link venceu, já foi usado ou foi trocado por um mais novo (cada reenvio cancela o anterior). Abra o e-mail mais recente ou peça um novo link à equipe.",
+  used: "Este link venceu, já foi usado ou foi substituído por um mais novo (cada reenvio cancela o anterior). Abra o e-mail mais recente ou peça outro link à equipe.",
   not_ready: "Seu convite precisa ser reenviado pela equipe. Peça um novo link pelo mesmo e-mail.",
   bad_link: "O link está incompleto. Abra de novo pelo botão do e-mail ou peça um novo à equipe.",
 };

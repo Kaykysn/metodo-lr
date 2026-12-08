@@ -99,7 +99,7 @@ export default function CustomExerciseForm({ repo, initial, onSaved, onCancel }:
         <Button type="submit" disabled={busy}>{busy ? "Salvando…" : initial ? "Salvar alterações" : "Cadastrar exercício"}</Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancelar</Button>
       </div>
-      <p className="text-sm text-theme-muted">O exercício fica visível só para você. Para disponibilizá-lo a todos os professores, peça o compartilhamento na ficha: o administrador autoriza.</p>
+      <p className="text-sm text-theme-muted">O exercício fica visível só para você. Para que todos os professores possam usar, peça o compartilhamento na ficha. Quem autoriza é o administrador.</p>
     </form>
   );
 }

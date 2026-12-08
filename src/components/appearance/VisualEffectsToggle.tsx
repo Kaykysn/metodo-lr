@@ -17,7 +17,7 @@ export default function VisualEffectsToggle({ compact = false, tone = "surface",
   const on = mounted ? effectsEnabled : true;
   const inverse = tone === "inverse";
   const hint = prefersReducedMotion
-    ? "Movimento reduzido está ativo no sistema; o vídeo e as entradas ficam desligados."
+    ? "Seu aparelho está com a opção de reduzir movimento ligada, então o vídeo e as animações de entrada ficam desligados."
     : on
       ? "Desativar vídeo, vidro e animações (modo leve)"
       : "Ativar vídeo, vidro e animações";
