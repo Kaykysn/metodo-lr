@@ -7,7 +7,10 @@ import {
   isProtectedRoute,
   isPublicRoute,
   needsActivation,
+  needsTerms,
+  termsAcceptancePath,
 } from "../src/lib/auth/edge-routes";
+import { safeNext } from "../src/lib/auth/mfa";
 
 let n = 0;
 const ok = (message: string) => {
@@ -57,6 +60,19 @@ for (const path of ["/conta", "/conta/seguranca", "/admin", "/planos", "/login",
   assert.equal(needsActivation(path), false, `não exige ativação: ${path}`);
 }
 ok("Gate de ativação cobre áreas logadas, exceto /conta (MFA do admin) e rotas públicas");
+
+for (const path of ["/app", "/app/alunos/123", "/aluno", "/aluno/agenda", "/conta", "/conta/acesso"]) {
+  assert.equal(needsTerms(path), true, `exige aceite dos termos: ${path}`);
+}
+for (const path of ["/aceite-dos-termos", "/login", "/auth/callback", "/aguardando-aprovacao", "/planos", "/termos", "/privacidade", "/", "/admin", "/apparently"]) {
+  assert.equal(needsTerms(path), false, `não exige aceite: ${path}`);
+}
+for (const path of ["/app", "/app/alunos/123", "/aluno/agenda", "/conta/acesso"]) {
+  const next = new URL(termsAcceptancePath(path), "https://x.test").searchParams.get("next");
+  assert.equal(safeNext(next), path, `volta para ${path}`);
+}
+assert.equal(new URL(termsAcceptancePath("/app"), "https://x.test").pathname, "/aceite-dos-termos");
+ok("Aceite dos termos exigido em /app, /aluno e /conta para qualquer login, voltando ao caminho pedido");
 
 for (const p of [
   "/includes", "/includes/db.php", "/private_data", "/Private_Data/x", "/backend", "/supabase/.env",

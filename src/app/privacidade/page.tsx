@@ -73,8 +73,9 @@ const sections: LegalSection[] = [
         </p>
         <p>
           <strong>Registros técnicos:</strong> datas de criação e de acesso da conta, decisões da administração sobre acessos (aprovação,
-          bloqueio, prorrogação), quem visualizou cada foto postural e quando, e tentativas usadas para limitar abusos, apagadas em 48 horas. Os
-          provedores de hospedagem e de autenticação também registram dados de conexão, como endereço IP, data e hora.
+          bloqueio, prorrogação), quem visualizou cada foto postural e quando, e tentativas usadas para limitar abusos, apagadas em 48 horas. No
+          pedido de acesso, essas tentativas são contadas por um código calculado a partir do endereço IP, sem guardar o IP em si. Os provedores
+          de hospedagem, de autenticação e de verificação anti-robô também registram dados de conexão, como endereço IP, data e hora.
         </p>
       </>
     ),
@@ -151,6 +152,12 @@ const sections: LegalSection[] = [
             senha).
           </li>
           <li>
+            <strong>Cloudflare:</strong> verificação anti-robô (Turnstile) no login, na recuperação de senha e no pedido de acesso. Ao carregar a
+            verificação, o seu navegador se conecta à Cloudflare, que analisa dados técnicos do acesso, como o endereço IP e características do
+            navegador, para distinguir pessoas de robôs. No pedido de acesso, nosso servidor também envia o IP à Cloudflare para confirmar o
+            resultado.
+          </li>
+          <li>
             <strong>Asaas:</strong> cobrança das assinaturas, quando a contratação estiver aberta.
           </li>
         </ul>
@@ -167,9 +174,9 @@ const sections: LegalSection[] = [
     title: "Transferência internacional",
     body: (
       <p>
-        O banco de dados e as fotos ficam no Brasil. Alguns fornecedores, como a Vercel e o Google, são empresas estrangeiras e podem processar
-        dados fora do país, por exemplo ao entregar páginas ou e-mails. Nesses casos, a transferência se apoia nas garantias contratuais desses
-        fornecedores, como prevê o art. 33 da LGPD.
+        O banco de dados e as fotos ficam no Brasil. Alguns fornecedores, como a Vercel, o Google e a Cloudflare, são empresas estrangeiras e
+        podem processar dados fora do país, por exemplo ao entregar páginas, enviar e-mails ou fazer a verificação anti-robô. Nesses casos, a
+        transferência se apoia nas garantias contratuais desses fornecedores, como prevê o art. 33 da LGPD.
       </p>
     ),
   },
@@ -188,7 +195,11 @@ const sections: LegalSection[] = [
           registros de acesso, por seis meses (Marco Civil da Internet), e os registros de pagamento, pelo prazo da legislação fiscal.
         </li>
         <li>As tentativas usadas para limitar abusos são apagadas em 48 horas.</li>
-        <li>As cópias de segurança são substituídas no ciclo normal do provedor.</li>
+        <li>
+          Antes de mudanças importantes na plataforma, fazemos uma cópia de segurança do banco de dados, guardada fora do provedor e com acesso
+          restrito. Cada cópia é apagada em até 90 dias; até lá, ela ainda pode conter dados de uma conta já encerrada. Se for preciso restaurar
+          uma cópia, apagamos de novo os dados cuja exclusão foi pedida depois que ela foi feita.
+        </li>
       </ul>
     ),
   },

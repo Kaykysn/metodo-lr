@@ -63,3 +63,11 @@ export function isAccountRoute(pathname: string): boolean {
 export function needsActivation(pathname: string): boolean {
   return isProtectedRoute(pathname) && !isAccountRoute(pathname) && !isPublicRoute(pathname);
 }
+
+export function needsTerms(pathname: string): boolean {
+  return isProtectedRoute(pathname) && !isPublicRoute(pathname);
+}
+
+export function termsAcceptancePath(pathname: string): string {
+  return `/aceite-dos-termos?next=${encodeURIComponent(pathname)}`;
+}

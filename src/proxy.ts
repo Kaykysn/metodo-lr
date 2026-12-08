@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { APP_MODE, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/lib/app-mode";
 import { needsCode } from "@/lib/auth/mfa";
-import { isAdminRoute, isBlockedPath, isProtectedRoute, isPublicRoute, needsActivation } from "@/lib/auth/edge-routes";
+import { isAdminRoute, isBlockedPath, isProtectedRoute, isPublicRoute, needsActivation, needsTerms, termsAcceptancePath } from "@/lib/auth/edge-routes";
+import { LEGAL } from "@/lib/legal";
 import { buildCsp, captchaOriginsFor, newNonce } from "@/lib/security/csp";
 
 const CAPTCHA_ORIGINS = captchaOriginsFor(process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER);
@@ -138,10 +139,15 @@ async function route(request: NextRequest, nonce: string, csp: string): Promise<
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (user && needsActivation(pathname)) {
-    const { data: p } = await supabase.from("profiles").select("status, activated_at").eq("id", user.id).maybeSingle();
-    if (p && p.status === "active" && !p.activated_at) {
+  const activation = needsActivation(pathname);
+  const terms = needsTerms(pathname);
+  if (user && (activation || terms)) {
+    const { data: p } = await supabase.from("profiles").select("status, activated_at, terms_version").eq("id", user.id).maybeSingle();
+    if (activation && p && p.status === "active" && !p.activated_at) {
       return NextResponse.redirect(new URL("/aguardando-aprovacao", request.url));
+    }
+    if (terms && p && p.terms_version !== LEGAL.termsVersion) {
+      return NextResponse.redirect(new URL(termsAcceptancePath(pathname), request.url));
     }
   }
 
