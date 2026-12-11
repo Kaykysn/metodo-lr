@@ -107,10 +107,24 @@ async function main() {
   assert.deepEqual([approved.status, approved.decidedBy, approved.ruleId, typeof approved.decidedAt], ["aprovado", "admin_1", "pilates-educacao_fisica-CREF", "string"]);
   assert.deepEqual(await repo.getAreaAccess(profC), { areas: ["pilates"], unclassified: false });
   await repo.submitAreaRequest(profC, { area: "pilates", profession: "educacao_fisica", council: "CREF", registryNumber: "000004-G", registryUf: "MG", note: "" });
-  assert.equal((await repo.getMyAreas(profC)).requests[0].status, "pendente", "trocar o registro volta para análise");
-  assert.deepEqual(await repo.getAreaAccess(profC), { areas: [], unclassified: false });
+  let corr = (await repo.getMyAreas(profC)).requests[0];
+  assert.deepEqual([corr.status, corr.registryNumber, corr.correction?.registryNumber, typeof corr.correctionSubmittedAt], ["aprovado", "000003-G", "000004-G", "string"], "trocar o registro vira correção em análise");
+  assert.deepEqual(await repo.getAreaAccess(profC), { areas: ["pilates"], unclassified: false }, "a área segue aberta durante a análise da correção");
+  await rejects(repo.adminDecideAreaCorrection(profA, "ar_c_pil", "aprovado", ""), /administrativo/);
+  await rejects(repo.adminDecideAreaCorrection(admin, "ar_c_pil", "recusado", "não"), /motivo/);
+  await repo.adminDecideAreaCorrection(admin, "ar_c_pil", "recusado", "Número não confere no conselho.");
+  corr = (await repo.getMyAreas(profC)).requests[0];
+  assert.deepEqual([corr.status, corr.registryNumber, corr.correction, corr.correctionRefusal], ["aprovado", "000003-G", null, "Número não confere no conselho."]);
+  await rejects(repo.adminDecideAreaCorrection(admin, "ar_c_pil", "aprovado", ""), /correção/);
+  await repo.submitAreaRequest(profC, { area: "pilates", profession: "educacao_fisica", council: "CREF", registryNumber: "000005-G", registryUf: "MG", note: "" });
+  assert.equal((await repo.getMyAreas(profC)).requests[0].correctionRefusal, null, "nova correção limpa a recusa anterior");
+  await repo.adminDecideAreaCorrection(admin, "ar_c_pil", "aprovado", "");
+  corr = (await repo.getMyAreas(profC)).requests[0];
+  assert.deepEqual([corr.status, corr.registryNumber, corr.correction], ["aprovado", "000005-G", null]);
+  assert.deepEqual((await repo.getMyAreas(profC)).events.map((e) => e.action).slice(-4), ["correcao_enviada", "correcao_recusada", "correcao_enviada", "correcao_aprovada"]);
+  assert.deepEqual(await repo.getAreaAccess(profC), { areas: ["pilates"], unclassified: false });
   await rejects(repo.adminSetAreaRule(admin, { ...DEFAULT_RULES.find((r) => r.id === "pilates-fisioterapia-CREFITO")!, active: true }), /link oficial/);
-  ok("Recusa com motivo, reenvio corrigido, aprovação com quem e quando, troca de registro reabre a análise");
+  ok("Recusa com motivo, reenvio corrigido, aprovação com quem e quando, correção do registro mantém a área aberta");
 
   const aluno = actor("aluno_142");
   const fichas = (await repo.listPlans(aluno)).filter((p) => practitionerView(p, aluno));

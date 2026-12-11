@@ -34,6 +34,10 @@ const toAreaRequest = (r: any): AreaRequest => ({
   id: r.id, userId: r.user_id, area: r.area, status: r.status, profession: r.profession, council: r.council ?? null,
   registryNumber: r.registry_number ?? null, registryUf: r.registry_uf ?? null, note: r.note ?? "", decisionReason: r.decision_reason ?? null,
   ruleId: r.rule_id ?? null, decidedBy: r.decided_by ?? null, decidedAt: r.decided_at ?? null, submissionCount: r.submission_count ?? 1, submittedAt: r.submitted_at,
+  correction: r.correction && typeof r.correction === "object"
+    ? { profession: r.correction.profession, council: r.correction.council ?? null, registryNumber: r.correction.registry_number ?? null, registryUf: r.correction.registry_uf ?? null }
+    : null,
+  correctionSubmittedAt: r.correction_submitted_at ?? null, correctionRefusal: r.correction_refusal ?? null,
 });
 const toAreaEvent = (r: any): AreaEvent => ({ id: r.id, requestId: r.request_id, area: r.area, action: r.action, actorId: r.actor_id ?? null, reason: r.reason ?? null, createdAt: r.created_at });
 const toAreaRule = (r: any): AreaRule => ({
@@ -815,6 +819,11 @@ export class SupabaseRepository implements Repository {
   }
   async adminDecideAreaRequest(_actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest> {
     const { data, error } = await this.db.rpc("admin_decide_area_request", { p_request: id, p_decision: decision, p_reason: reason });
+    if (error) rpcError(error);
+    return toAreaRequest(data);
+  }
+  async adminDecideAreaCorrection(_actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest> {
+    const { data, error } = await this.db.rpc("admin_decide_area_correction", { p_request: id, p_decision: decision, p_reason: reason });
     if (error) rpcError(error);
     return toAreaRequest(data);
   }

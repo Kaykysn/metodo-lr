@@ -3,6 +3,7 @@ import {
   AREA_LABEL,
   DEFAULT_RULES,
   approvalBlocker,
+  correctionBlocker,
   areaRequestProblem,
   canReadArea,
   canUseArea,
@@ -90,6 +91,7 @@ export interface Repository {
   submitAreaRequest(actor: Actor, input: AreaRequestInput): Promise<AreaRequest>;
   adminListAreaRequests(actor: Actor): Promise<AdminAreaOverview>;
   adminDecideAreaRequest(actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest>;
+  adminDecideAreaCorrection(actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest>;
   adminSetAreaRule(actor: Actor, rule: AreaRule): Promise<AreaRule>;
   listTemplates(actor: Actor, area: Area): Promise<AreaTemplate[]>;
   saveTemplate(actor: Actor, input: AreaTemplateInput): Promise<AreaTemplate>;
@@ -400,7 +402,7 @@ const DEMO_LEGACY = new Set(["prof_a"]);
 
 function demoAreaSeed(): Pick<DemoState, "areaRequests" | "areaEvents" | "areaRules" | "templates"> {
   const at = "2027-01-10T12:00:00.000Z";
-  const base = { note: "", submissionCount: 1, submittedAt: at, decidedAt: at, decidedBy: "admin_1" };
+  const base = { note: "", submissionCount: 1, submittedAt: at, decidedAt: at, decidedBy: "admin_1", correction: null, correctionSubmittedAt: null, correctionRefusal: null };
   const req = (id: string, userId: string, area: Area, status: AreaRequest["status"], extra: Partial<AreaRequest> = {}): AreaRequest => ({
     ...base,
     id,
@@ -852,14 +854,26 @@ export class DemoRepository implements Repository {
     if (r) {
       const same = r.profession === data.profession && r.council === data.council && r.registryNumber === data.registryNumber && r.registryUf === data.registryUf;
       if (r.status === "aprovado" && same) {
-        r.note = data.note;
+        Object.assign(r, { note: data.note, correction: null, correctionSubmittedAt: null });
         this.commit(s);
         return r;
       }
-      Object.assign(r, data, { status: "pendente", decisionReason: null, ruleId: null, decidedBy: null, decidedAt: null, submissionCount: r.submissionCount + 1, submittedAt: now });
+      if (r.status === "aprovado") {
+        Object.assign(r, {
+          note: data.note,
+          correction: { profession: data.profession, council: data.council, registryNumber: data.registryNumber, registryUf: data.registryUf },
+          correctionSubmittedAt: now,
+          correctionRefusal: null,
+          submissionCount: r.submissionCount + 1,
+        });
+        s.areaEvents = [...(s.areaEvents ?? []), { id: newId("ev"), requestId: r.id, area: r.area, action: "correcao_enviada", actorId: actor.id, reason: null, createdAt: now }];
+        this.commit(s);
+        return r;
+      }
+      Object.assign(r, data, { status: "pendente", decisionReason: null, ruleId: null, decidedBy: null, decidedAt: null, correction: null, correctionSubmittedAt: null, correctionRefusal: null, submissionCount: r.submissionCount + 1, submittedAt: now });
       action = "reenviado";
     } else {
-      r = { id: newId("ar"), userId: actor.id, area: input.area, status: "pendente", ...data, decisionReason: null, ruleId: null, decidedBy: null, decidedAt: null, submissionCount: 1, submittedAt: now };
+      r = { id: newId("ar"), userId: actor.id, area: input.area, status: "pendente", ...data, decisionReason: null, ruleId: null, decidedBy: null, decidedAt: null, submissionCount: 1, submittedAt: now, correction: null, correctionSubmittedAt: null, correctionRefusal: null };
       list.push(r);
     }
     s.areaRequests = list;
@@ -891,7 +905,30 @@ export class DemoRepository implements Repository {
     }
     const now = new Date().toISOString();
     Object.assign(r, { status: decision, decisionReason: text || null, ruleId: decision === "aprovado" ? ruleFor(rules, r.area, r.profession, r.council)!.id : null, decidedBy: actor.id, decidedAt: now });
+    if (decision === "recusado") Object.assign(r, { correction: null, correctionSubmittedAt: null });
     s.areaEvents = [...(s.areaEvents ?? []), { id: newId("ev"), requestId: r.id, area: r.area, action: decision, actorId: actor.id, reason: text || null, createdAt: now }];
+    this.commit(s);
+    return r;
+  }
+  async adminDecideAreaCorrection(actor: Actor, id: string, decision: "aprovado" | "recusado", reason: string): Promise<AreaRequest> {
+    if (actor.role !== "admin") deny("access.manage", "Acesso administrativo necessário.");
+    const s = this.load();
+    const r = (s.areaRequests ?? []).find((x) => x.id === id);
+    if (!r) throw new Error("Pedido não encontrado.");
+    if (!r.correction) throw new Error("Não há correção em análise neste pedido.");
+    const text = reason.trim();
+    const rules = s.areaRules ?? DEFAULT_RULES;
+    const now = new Date().toISOString();
+    if (decision === "recusado") {
+      if (text.length < 5) throw new Error("Explique o motivo da recusa para o profissional poder corrigir.");
+      Object.assign(r, { correction: null, correctionSubmittedAt: null, correctionRefusal: text });
+    } else {
+      const why = correctionBlocker(rules, r);
+      if (why) throw new Error(why);
+      const c = r.correction;
+      Object.assign(r, { ...c, ruleId: ruleFor(rules, r.area, c.profession, c.council)!.id, decidedBy: actor.id, decidedAt: now, decisionReason: null, correction: null, correctionSubmittedAt: null, correctionRefusal: null });
+    }
+    s.areaEvents = [...(s.areaEvents ?? []), { id: newId("ev"), requestId: r.id, area: r.area, action: decision === "aprovado" ? "correcao_aprovada" : "correcao_recusada", actorId: actor.id, reason: text || null, createdAt: now }];
     this.commit(s);
     return r;
   }

@@ -7,7 +7,7 @@ import { SupabaseRepository } from "@/lib/data/supabase-repository";
 import { DEMO_ACTORS } from "@/lib/data/seed";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Actor } from "@/lib/domain/types";
-import { AREA_LABEL, COUNCIL_LABEL, PROFESSION_LABEL, STATUS_LABEL, approvalBlocker, type AreaRule, type AreaStatus } from "@/lib/domain/professional-areas";
+import { AREA_LABEL, COUNCIL_LABEL, PROFESSION_LABEL, STATUS_LABEL, approvalBlocker, correctionBlocker, type AreaRule, type AreaStatus } from "@/lib/domain/professional-areas";
 
 const TZ = "America/Sao_Paulo";
 const when = (iso: string | null) =>
@@ -26,7 +26,17 @@ const FILTERS: { id: AreaStatus | "all"; label: string }[] = [
   { id: "all", label: "Todos" },
 ];
 
-const ACTION_LABEL = { enviado: "Enviado", reenviado: "Reenviado", aprovado: "Aprovado", recusado: "Recusado" } as const;
+const ACTION_LABEL = {
+  enviado: "Enviado",
+  reenviado: "Reenviado",
+  aprovado: "Aprovado",
+  recusado: "Recusado",
+  correcao_enviada: "Correção enviada",
+  correcao_aprovada: "Correção aprovada",
+  correcao_recusada: "Correção recusada",
+} as const;
+
+const waiting = (r: AdminAreaRequest) => r.status === "pendente" || !!r.correction;
 
 const btn = "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -76,8 +86,9 @@ export default function AreaRequestsPanel() {
     }
   };
 
-  const items = (data?.items ?? []).filter((r) => filter === "all" || r.status === filter);
-  const count = (s: AreaStatus) => (data?.items ?? []).filter((r) => r.status === s).length;
+  const matches = (r: AdminAreaRequest, f: AreaStatus | "all") => f === "all" || (f === "pendente" ? waiting(r) : r.status === f);
+  const items = (data?.items ?? []).filter((r) => matches(r, filter));
+  const count = (s: AreaStatus) => (data?.items ?? []).filter((r) => matches(r, s)).length;
 
   return (
     <section aria-labelledby="areas-title" className="space-y-4 rounded-2xl border border-theme-border bg-theme-primary p-4 sm:p-6">
@@ -106,7 +117,16 @@ export default function AreaRequestsPanel() {
 
       <ul className="space-y-3">
         {items.map((r) => (
-          <RequestCard key={r.id} r={r} rules={data!.rules} events={data!.events.filter((e) => e.requestId === r.id)} self={actor?.id ?? null} busy={busy} onDecide={(decision, reason) => run(r.id, () => repo.adminDecideAreaRequest(actor!, r.id, decision, reason))} />
+          <RequestCard
+            key={r.id}
+            r={r}
+            rules={data!.rules}
+            events={data!.events.filter((e) => e.requestId === r.id)}
+            self={actor?.id ?? null}
+            busy={busy}
+            onDecide={(decision, reason) => run(r.id, () => repo.adminDecideAreaRequest(actor!, r.id, decision, reason))}
+            onDecideCorrection={(decision, reason) => run(r.id, () => repo.adminDecideAreaCorrection(actor!, r.id, decision, reason))}
+          />
         ))}
       </ul>
 
@@ -115,13 +135,68 @@ export default function AreaRequestsPanel() {
   );
 }
 
-function RequestCard({ r, rules, events, self, busy, onDecide }: {
+function CorrectionBlock({ r, rules, own, working, onDecide }: {
+  r: AdminAreaRequest;
+  rules: AreaRule[];
+  own: boolean;
+  working: boolean;
+  onDecide: (d: "aprovado" | "recusado", reason: string) => Promise<boolean>;
+}) {
+  const [refusing, setRefusing] = useState(false);
+  const [reason, setReason] = useState("");
+  const c = r.correction;
+  if (!c) return null;
+  const blocker = correctionBlocker(rules, r);
+  return (
+    <div className="space-y-2 rounded-lg border border-status-caution-border bg-status-caution-bg/60 p-3 text-sm">
+      <p className="font-semibold text-theme-text">Correção em análise{r.correctionSubmittedAt ? `, enviada em ${when(r.correctionSubmittedAt)}` : ""}</p>
+      <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        <div><dt className="inline text-theme-muted">Profissão: </dt><dd className="inline text-theme-text">{PROFESSION_LABEL[c.profession]}</dd></div>
+        <div><dt className="inline text-theme-muted">Registro novo: </dt><dd className="inline text-theme-text">{c.council ? `${COUNCIL_LABEL[c.council]} ${c.registryNumber}/${c.registryUf}` : "não informado"}</dd></div>
+      </dl>
+      <p className="text-theme-muted">A área continua aprovada com o registro anterior até você decidir.{c.council ? ` Confira o novo número na consulta pública do ${c.council} da UF ${c.registryUf}.` : ""}</p>
+      {blocker && <p className="rounded-lg border border-status-caution-border bg-status-caution-bg p-2 text-status-caution-fg">{blocker}</p>}
+      {!own && !refusing && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!!blocker || working} onClick={() => void onDecide("aprovado", "")} className={`${btn} border-status-success-border bg-status-success-bg text-status-success-fg`}>
+            <Check className="h-4 w-4" aria-hidden /> Aprovar correção
+          </button>
+          <button type="button" disabled={working} onClick={() => setRefusing(true)} className={`${btn} border-status-danger-border text-status-danger-fg`}>
+            <XCircle className="h-4 w-4" aria-hidden /> Recusar correção
+          </button>
+        </div>
+      )}
+      {refusing && (
+        <form
+          className="space-y-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await onDecide("recusado", reason)) {
+              setRefusing(false);
+              setReason("");
+            }
+          }}
+        >
+          <label htmlFor={`why-c-${r.id}`} className="block text-xs font-bold text-theme-text">Motivo (o profissional vê este texto; a área continua aprovada)</label>
+          <textarea id={`why-c-${r.id}`} required minLength={5} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className="w-full min-h-[72px] rounded-xl border border-theme-boundary/80 bg-theme-primary px-3 py-2 text-sm" placeholder="ex.: O novo número não aparece na consulta do conselho." />
+          <div className="flex gap-2">
+            <button type="submit" disabled={working || reason.trim().length < 5} className={`${btn} border-status-danger-border bg-status-danger-bg text-status-danger-fg`}>Confirmar</button>
+            <button type="button" onClick={() => setRefusing(false)} className={`${btn} border-theme-border text-theme-text`}>Cancelar</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function RequestCard({ r, rules, events, self, busy, onDecide, onDecideCorrection }: {
   r: AdminAreaRequest;
   rules: AreaRule[];
   events: AdminAreaOverview["events"];
   self: string | null;
   busy: string | null;
   onDecide: (d: "aprovado" | "recusado", reason: string) => Promise<boolean>;
+  onDecideCorrection: (d: "aprovado" | "recusado", reason: string) => Promise<boolean>;
 }) {
   const [refusing, setRefusing] = useState(false);
   const [reason, setReason] = useState("");
@@ -152,6 +227,8 @@ function RequestCard({ r, rules, events, self, busy, onDecide }: {
         <p className="text-sm text-theme-muted">Confira o registro na consulta pública do {r.council} da UF {r.registryUf} antes de decidir.</p>
       )}
       {r.status !== "aprovado" && blocker && <p className="rounded-lg border border-status-caution-border bg-status-caution-bg p-2 text-sm text-status-caution-fg">{blocker}</p>}
+      {r.status === "aprovado" && <CorrectionBlock r={r} rules={rules} own={own} working={working} onDecide={onDecideCorrection} />}
+      {r.status === "aprovado" && !r.correction && r.correctionRefusal && <p className="text-sm text-theme-muted">Última correção recusada: {r.correctionRefusal}</p>}
       {own && <p className="text-sm text-theme-muted">Este pedido é seu: outra pessoa da administração precisa decidir.</p>}
 
       {!own && (

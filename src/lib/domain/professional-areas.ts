@@ -85,6 +85,13 @@ export const DEFAULT_RULES: AreaRule[] = [
   },
 ];
 
+export interface AreaCorrection {
+  profession: Profession;
+  council: Council | null;
+  registryNumber: string | null;
+  registryUf: string | null;
+}
+
 export interface AreaRequest {
   id: string;
   userId: string;
@@ -101,13 +108,16 @@ export interface AreaRequest {
   decidedAt: string | null;
   submissionCount: number;
   submittedAt: string;
+  correction: AreaCorrection | null;
+  correctionSubmittedAt: string | null;
+  correctionRefusal: string | null;
 }
 
 export interface AreaEvent {
   id: string;
   requestId: string;
   area: Area;
-  action: "enviado" | "reenviado" | "aprovado" | "recusado";
+  action: "enviado" | "reenviado" | "aprovado" | "recusado" | "correcao_enviada" | "correcao_aprovada" | "correcao_recusada";
   actorId: string | null;
   reason: string | null;
   createdAt: string;
@@ -156,6 +166,11 @@ export function approvalBlocker(rules: AreaRule[], r: Pick<AreaRequest, "area" |
   if (!rule) return `Nenhuma regra cadastrada para ${AREA_LABEL[r.area]} com ${PROFESSION_LABEL[r.profession]} (${r.council}).`;
   if (!rule.active) return `A regra para ${AREA_LABEL[r.area]} com ${PROFESSION_LABEL[r.profession]} está desativada: ${rule.note || "falta conferir a fonte oficial."}`;
   return null;
+}
+
+export function correctionBlocker(rules: AreaRule[], r: Pick<AreaRequest, "area" | "correction">): string | null {
+  if (!r.correction) return "Não há correção em análise.";
+  return approvalBlocker(rules, { area: r.area, ...r.correction });
 }
 
 export function approvedAreas(requests: Pick<AreaRequest, "area" | "status">[]): Area[] {

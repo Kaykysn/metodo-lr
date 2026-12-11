@@ -28,6 +28,9 @@ const EVENT_LABEL: Record<AreaEvent["action"], string> = {
   reenviado: "Dados corrigidos e reenviados",
   aprovado: "Aprovado pela equipe",
   recusado: "Recusado pela equipe",
+  correcao_enviada: "Correção do registro enviada",
+  correcao_aprovada: "Correção aprovada pela equipe",
+  correcao_recusada: "Correção recusada pela equipe",
 };
 
 const when = (iso: string | null) =>
@@ -88,8 +91,17 @@ export default function AreasPage() {
     if (why) return setErr(why);
     setSending(true);
     try {
-      for (const i of inputs) await repo.submitAreaRequest(actor, i);
-      setOk(`Pedido enviado para ${form.areas.map((a) => AREA_LABEL[a]).join(" e ")}. A equipe confere o registro e responde aqui.`);
+      const sent: AreaRequest[] = [];
+      for (const i of inputs) sent.push(await repo.submitAreaRequest(actor, i));
+      const names = (list: AreaRequest[]) => list.map((r) => AREA_LABEL[r.area]).join(" e ");
+      const corrections = sent.filter((r) => r.status === "aprovado" && r.correction);
+      const others = sent.filter((r) => !(r.status === "aprovado" && r.correction));
+      setOk(
+        [
+          others.length ? `Pedido enviado para ${names(others)}. A equipe confere o registro e responde aqui.` : "",
+          corrections.length ? `Correção enviada para ${names(corrections)}. O painel continua aberto com o registro aprovado enquanto a equipe confere o novo.` : "",
+        ].filter(Boolean).join(" "),
+      );
       setForm((f) => ({ ...f, areas: [], note: "" }));
       bump();
     } catch (x) {
@@ -136,6 +148,21 @@ export default function AreasPage() {
                   {r?.status === "pendente" && (
                     <p className="flex gap-2 text-sm text-theme-muted"><Clock className="h-4 w-4 shrink-0" aria-hidden /> A equipe está conferindo o registro. Você pode corrigir os dados enquanto isso.</p>
                   )}
+                  {r?.status === "aprovado" && r.correction && (
+                    <p className="flex gap-2 rounded-control border border-status-caution-border bg-status-caution-bg p-3 text-sm text-status-caution-fg">
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden />
+                      <span>
+                        <strong>Correção em análise</strong>
+                        {r.correction.council ? `: ${r.correction.council} ${r.correction.registryNumber}/${r.correction.registryUf}` : `: ${PROFESSION_LABEL[r.correction.profession]}, sem registro em conselho`}
+                        {r.correctionSubmittedAt ? `, enviada em ${when(r.correctionSubmittedAt)}` : ""}. O painel continua aberto com o registro aprovado até a equipe decidir.
+                      </span>
+                    </p>
+                  )}
+                  {r?.status === "aprovado" && !r.correction && r.correctionRefusal && (
+                    <p className="flex gap-2 rounded-control border border-status-danger-border bg-status-danger-bg p-3 text-sm text-status-danger-fg">
+                      <XCircle className="h-4 w-4 shrink-0" aria-hidden /> <span><strong>Correção recusada:</strong> {r.correctionRefusal} O registro aprovado continua valendo.</span>
+                    </p>
+                  )}
                   {r?.status === "aprovado" && (
                     <Link href={AREA_PATH[a]} className="inline-flex min-h-[44px] items-center gap-2 font-semibold text-theme-text underline underline-offset-2">
                       <CheckCircle2 className="h-4 w-4 text-status-success-fg" aria-hidden /> Abrir o painel de {AREA_LABEL[a]}
@@ -149,7 +176,7 @@ export default function AreasPage() {
           <Panel className="p-5">
             <h2 className="text-lg font-bold">Pedir uma área ou corrigir os dados</h2>
             <p className="mt-1 text-[15px] text-theme-muted">
-              Mudar o registro de uma área já aprovada manda o pedido de volta para análise. Enquanto isso, o painel daquela área fica fechado.
+              Se você mudar o registro de uma área já aprovada, o painel dela continua aberto com o registro aprovado enquanto a equipe confere o novo.
             </p>
             <form className="mt-5 grid gap-5 sm:grid-cols-2" onSubmit={submit} noValidate>
               <fieldset className="sm:col-span-2">
