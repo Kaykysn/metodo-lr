@@ -7,7 +7,7 @@ import { SupabaseRepository } from "@/lib/data/supabase-repository";
 import { DEMO_ACTORS } from "@/lib/data/seed";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Actor } from "@/lib/domain/types";
-import { AREA_LABEL, COUNCIL_LABEL, PROFESSION_LABEL, STATUS_LABEL, approvalBlocker, correctionBlocker, type AreaRule, type AreaStatus } from "@/lib/domain/professional-areas";
+import { AREA_LABEL, COUNCIL_LABEL, PROFESSION_LABEL, STATUS_LABEL, approvalBlocker, approvalsUnderRule, correctionBlocker, ruleChangeProblem, ruleOffReason, type AreaRule, type AreaStatus } from "@/lib/domain/professional-areas";
 
 const TZ = "America/Sao_Paulo";
 const when = (iso: string | null) =>
@@ -34,6 +34,7 @@ const ACTION_LABEL = {
   correcao_enviada: "Correção enviada",
   correcao_aprovada: "Correção aprovada",
   correcao_recusada: "Correção recusada",
+  regra_desativada: "Revogado: regra desativada",
 } as const;
 
 const waiting = (r: AdminAreaRequest) => r.status === "pendente" || !!r.correction;
@@ -130,7 +131,7 @@ export default function AreaRequestsPanel() {
         ))}
       </ul>
 
-      {data && <RulesList rules={data.rules} busy={busy} onSave={(rule) => run(rule.id, () => repo.adminSetAreaRule(actor!, rule))} />}
+      {data && <RulesList rules={data.rules} requests={data.items} busy={busy} onSave={(rule) => run(rule.id, () => repo.adminSetAreaRule(actor!, rule))} />}
     </section>
   );
 }
@@ -278,23 +279,25 @@ function RequestCard({ r, rules, events, self, busy, onDecide, onDecideCorrectio
   );
 }
 
-function RulesList({ rules, busy, onSave }: { rules: AreaRule[]; busy: string | null; onSave: (r: AreaRule) => Promise<boolean> }) {
+function RulesList({ rules, requests, busy, onSave }: { rules: AreaRule[]; requests: AdminAreaRequest[]; busy: string | null; onSave: (r: AreaRule) => Promise<boolean> }) {
   return (
     <details className="rounded-xl border border-theme-border p-4">
       <summary className="cursor-pointer font-bold text-theme-text">Regras de elegibilidade ({rules.filter((r) => r.active).length} ativas de {rules.length})</summary>
-      <p className="mt-2 text-sm text-theme-muted">Uma regra só pode ser ativada com a base legal, o link da fonte oficial e a data em que foi conferida. Sem regra ativa, ninguém é aprovado naquela combinação.</p>
+      <p className="mt-2 text-sm text-theme-muted">Uma regra só pode ser ativada com a base legal, o link da fonte oficial e a data em que foi conferida. Sem regra ativa, ninguém é aprovado naquela combinação. Desativar uma regra revoga as aprovações dadas com ela; reativar não as devolve.</p>
       <ul className="mt-3 space-y-3">
-        {rules.map((r) => <RuleRow key={r.id} rule={r} busy={busy === r.id} onSave={onSave} />)}
+        {rules.map((r) => <RuleRow key={r.id} rule={r} approved={approvalsUnderRule(requests, r.id)} busy={busy === r.id} onSave={onSave} />)}
       </ul>
     </details>
   );
 }
 
-function RuleRow({ rule, busy, onSave }: { rule: AreaRule; busy: boolean; onSave: (r: AreaRule) => Promise<boolean> }) {
+function RuleRow({ rule, approved, busy, onSave }: { rule: AreaRule; approved: AdminAreaRequest[]; busy: boolean; onSave: (r: AreaRule) => Promise<boolean> }) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(rule);
   useEffect(() => setForm(rule), [rule]);
   const field = "w-full rounded-xl border border-theme-boundary/80 bg-theme-primary px-3 py-2 text-sm";
+  const revoking = rule.active && !form.active && approved.length > 0;
+  const problem = ruleChangeProblem(rule, form, approved.length);
   return (
     <li className="space-y-2 rounded-lg border border-theme-border p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -309,6 +312,7 @@ function RuleRow({ rule, busy, onSave }: { rule: AreaRule; busy: boolean; onSave
       )}
       {rule.verifiedOn && <p className="text-theme-muted">Conferida em {rule.verifiedOn.split("-").reverse().join("/")}</p>}
       {rule.note && <p className="text-theme-muted">{rule.note}</p>}
+      {rule.active && <p className="text-theme-muted">{approved.length === 1 ? "1 profissional aprovado" : `${approved.length} profissionais aprovados`} com esta regra.</p>}
       {!editing ? (
         <button type="button" onClick={() => setEditing(true)} className={`${btn} border-theme-border text-theme-text`}>Editar regra</button>
       ) : (
@@ -335,11 +339,22 @@ function RuleRow({ rule, busy, onSave }: { rule: AreaRule; busy: boolean; onSave
             <input className={field} type="date" value={form.verifiedOn ?? ""} onChange={(e) => setForm({ ...form, verifiedOn: e.target.value || null })} />
           </label>
           <label className="sm:col-span-2">
-            <span className="block text-xs font-bold">Observação</span>
-            <textarea className={`${field} min-h-[56px]`} maxLength={1000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            <span className="block text-xs font-bold">{revoking ? "Observação (vira o motivo que os profissionais veem)" : "Observação"}</span>
+            <textarea className={`${field} min-h-[56px]`} maxLength={1000} required={revoking} minLength={revoking ? 5 : undefined} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </label>
+          {revoking && (
+            <div role="alert" className="space-y-1 rounded-xl border border-status-danger-border bg-status-danger-bg p-3 text-status-danger-fg sm:col-span-2">
+              <p className="font-semibold">
+                Desativar esta regra encerra a área de {approved.length === 1 ? "1 profissional" : `${approved.length} profissionais`}: {approved.map((r) => r.fullName).join(", ")}.
+              </p>
+              <p>Eles perdem o acesso a {AREA_LABEL[rule.area]} na hora e veem o motivo: “{ruleOffReason(rule, form.note.trim() || "…")}”. Reativar a regra depois não devolve as aprovações: cada um precisa reenviar o pedido.</p>
+            </div>
+          )}
+          {problem && <p className="text-status-danger-fg sm:col-span-2">{problem}</p>}
           <div className="flex gap-2 sm:col-span-2">
-            <button type="submit" disabled={busy} className={`${btn} border-theme-teal bg-theme-teal/10 text-theme-text`}>Salvar regra</button>
+            <button type="submit" disabled={busy || !!problem} className={`${btn} ${revoking ? "border-status-danger-border bg-status-danger-bg text-status-danger-fg" : "border-theme-teal bg-theme-teal/10 text-theme-text"}`}>
+              {revoking ? `Desativar e revogar ${approved.length === 1 ? "1 aprovação" : `${approved.length} aprovações`}` : "Salvar regra"}
+            </button>
             <button type="button" onClick={() => { setForm(rule); setEditing(false); }} className={`${btn} border-theme-border text-theme-text`}>Cancelar</button>
           </div>
         </form>

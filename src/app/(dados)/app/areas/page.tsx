@@ -31,6 +31,7 @@ const EVENT_LABEL: Record<AreaEvent["action"], string> = {
   correcao_enviada: "Correção do registro enviada",
   correcao_aprovada: "Correção aprovada pela equipe",
   correcao_recusada: "Correção recusada pela equipe",
+  regra_desativada: "Área encerrada: a regra que permitia a aprovação foi desativada",
 };
 
 const when = (iso: string | null) =>

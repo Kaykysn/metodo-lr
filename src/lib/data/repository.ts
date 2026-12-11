@@ -4,6 +4,9 @@ import {
   DEFAULT_RULES,
   approvalBlocker,
   correctionBlocker,
+  approvalsUnderRule,
+  ruleChangeProblem,
+  ruleOffReason,
   areaRequestProblem,
   canReadArea,
   canUseArea,
@@ -934,14 +937,23 @@ export class DemoRepository implements Repository {
   }
   async adminSetAreaRule(actor: Actor, rule: AreaRule): Promise<AreaRule> {
     if (actor.role !== "admin") deny("access.manage", "Acesso administrativo necessário.");
-    if (rule.active && (!rule.legalBasis.trim() || !/^https:\/\//.test(rule.sourceUrl ?? "") || !rule.verifiedOn)) {
-      throw new Error("Para ativar, informe a base legal, o link oficial (https) e a data da conferência.");
-    }
     const s = this.load();
     const rules = s.areaRules ?? DEFAULT_RULES.map((r) => ({ ...r }));
     const i = rules.findIndex((r) => r.id === rule.id);
     if (i < 0) throw new Error("Regra não encontrada.");
-    rules[i] = { ...rules[i], active: rule.active, legalBasis: rule.legalBasis.trim(), sourceUrl: rule.sourceUrl?.trim() || null, verifiedOn: rule.verifiedOn, note: rule.note.trim() };
+    const before = rules[i];
+    const affected = approvalsUnderRule(s.areaRequests ?? [], before.id);
+    const why = ruleChangeProblem(before, rule, affected.length);
+    if (why) throw new Error(why);
+    rules[i] = { ...before, active: rule.active, legalBasis: rule.legalBasis.trim(), sourceUrl: rule.sourceUrl?.trim() || null, verifiedOn: rule.verifiedOn, note: rule.note.trim() };
+    if (before.active && !rule.active && affected.length) {
+      const now = new Date().toISOString();
+      const reason = ruleOffReason(rules[i], rules[i].note);
+      for (const r of affected) {
+        Object.assign(r, { status: "recusado", decisionReason: reason, ruleId: null, decidedBy: actor.id, decidedAt: now, correction: null, correctionSubmittedAt: null });
+      }
+      s.areaEvents = [...(s.areaEvents ?? []), ...affected.map((r) => ({ id: newId("ev"), requestId: r.id, area: r.area, action: "regra_desativada" as const, actorId: actor.id, reason, createdAt: now }))];
+    }
     s.areaRules = rules;
     this.commit(s);
     return rules[i];

@@ -4,6 +4,7 @@ import { DEMO_ACTORS } from "../src/lib/data/seed";
 import {
   DEFAULT_RULES,
   approvalBlocker,
+  approvalsUnderRule,
   areaRequestProblem,
   canReadArea,
   canUseArea,
@@ -163,6 +164,22 @@ async function main() {
   assert.deepEqual([goblet.prescribedKg, goblet.points.length, goblet.points[0].maxKg, goblet.points.at(-1)!.maxKg, goblet.changeKg], [10, 7, 10, 14, 4]);
   assert.equal(tracks.some((t) => t.exerciseId === "seated-row" && t.points.length === 0), false);
   ok("Progressão de carga por exercício, com a maior carga do dia");
+
+  const pilCref = (await repo.adminListAreaRequests(admin)).rules.find((r) => r.id === "pilates-educacao_fisica-CREF")!;
+  const underPil = approvalsUnderRule((await repo.adminListAreaRequests(admin)).items, pilCref.id);
+  assert.ok([profA.id, profC.id].every((id) => underPil.some((r) => r.userId === id)));
+  assert.ok(underPil.every((r) => r.area === "pilates"));
+  await rejects(repo.adminSetAreaRule(admin, { ...pilCref, active: false, note: "" }), /observação/);
+  assert.deepEqual((await repo.getAreaAccess(profA)).areas.sort(), ["musculacao", "pilates"], "a recusa não muda nada");
+  await repo.adminSetAreaRule(admin, { ...pilCref, active: false, note: "Base legal em revisão." });
+  assert.deepEqual((await repo.getAreaAccess(profA)).areas, ["musculacao"], "só a área da regra desativada sai");
+  assert.deepEqual(await repo.getAreaAccess(profC), { areas: [], unclassified: false });
+  const revoked = (await repo.getMyAreas(profA)).requests.find((r) => r.area === "pilates")!;
+  assert.deepEqual([revoked.status, revoked.ruleId, revoked.decisionReason], ["recusado", null, "A regra de Pilates para Educação Física (CREF) foi desativada: Base legal em revisão."]);
+  assert.equal((await repo.getMyAreas(profA)).events.at(-1)!.action, "regra_desativada");
+  await repo.adminSetAreaRule(admin, { ...pilCref, active: true });
+  assert.deepEqual((await repo.getAreaAccess(profA)).areas, ["musculacao"], "reativar não devolve a aprovação sozinho");
+  ok("Desativar uma regra revoga as aprovações dadas com ela, com motivo e histórico");
 
   console.log(`\n${n} testes das áreas profissionais passaram.`);
 }

@@ -117,7 +117,7 @@ export interface AreaEvent {
   id: string;
   requestId: string;
   area: Area;
-  action: "enviado" | "reenviado" | "aprovado" | "recusado" | "correcao_enviada" | "correcao_aprovada" | "correcao_recusada";
+  action: "enviado" | "reenviado" | "aprovado" | "recusado" | "correcao_enviada" | "correcao_aprovada" | "correcao_recusada" | "regra_desativada";
   actorId: string | null;
   reason: string | null;
   createdAt: string;
@@ -166,6 +166,25 @@ export function approvalBlocker(rules: AreaRule[], r: Pick<AreaRequest, "area" |
   if (!rule) return `Nenhuma regra cadastrada para ${AREA_LABEL[r.area]} com ${PROFESSION_LABEL[r.profession]} (${r.council}).`;
   if (!rule.active) return `A regra para ${AREA_LABEL[r.area]} com ${PROFESSION_LABEL[r.profession]} está desativada: ${rule.note || "falta conferir a fonte oficial."}`;
   return null;
+}
+
+export function approvalsUnderRule<T extends Pick<AreaRequest, "status" | "ruleId">>(requests: T[], ruleId: string): T[] {
+  return requests.filter((r) => r.status === "aprovado" && r.ruleId === ruleId);
+}
+
+export function ruleChangeProblem(before: AreaRule, after: AreaRule, affected: number): string | null {
+  if (after.active && (!after.legalBasis.trim() || !/^https:\/\//.test(after.sourceUrl ?? "") || !after.verifiedOn)) {
+    return "Para ativar, informe a base legal, o link oficial (https) e a data da conferência.";
+  }
+  if (before.active && !after.active && affected > 0 && after.note.trim().length < 5) {
+    return "Há profissionais aprovados com esta regra. Explique na observação por que ela foi desativada: o texto vira o motivo que eles veem.";
+  }
+  return null;
+}
+
+export function ruleOffReason(rule: AreaRule, note: string): string {
+  const label = `${AREA_LABEL[rule.area]} para ${PROFESSION_LABEL[rule.profession]}${rule.council ? ` (${rule.council})` : ""}`;
+  return `A regra de ${label} foi desativada: ${note.trim()}`.slice(0, 1000);
 }
 
 export function correctionBlocker(rules: AreaRule[], r: Pick<AreaRequest, "area" | "correction">): string | null {
