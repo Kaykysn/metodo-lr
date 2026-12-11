@@ -5,7 +5,7 @@
   "private": true,
   "overrides": {
     "@ts-morph/common": {
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.12"
     }
   },
   "scripts": {
