@@ -13,9 +13,10 @@ import { ARCHIVED_MESSAGE } from "@/lib/data/repository";
 import FollowUpPanel from "@/components/followup/FollowUpPanel";
 import TraineePhotos from "@/components/posture/TraineePhotos";
 import PractitionerAccessPanel from "@/components/trainee/PractitionerAccessPanel";
-import { Calendar, CreditCard, FileText, Clock, AlertCircle, CheckCircle2, Eye, Plus, Edit, Trash2, Copy, Download, Bell, Mail, Phone, MapPin, User, DollarSign, PiggyBank, RefreshCw, ChevronDown, ChevronUp, AlertCircle as AlertCircleIcon } from "lucide-react";
-import type { Trainee, TrainingPlan, TeacherPlan, StudentMonthlyPayment, StudentSchedule, ScheduleOccurrence, TeacherPixKey, StudentExerciseFeedback, PlanVersion, TeacherAvailability } from "@/lib/domain/types";
-import { STUDIO_TZ, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
+import { LessonFeedbackView } from "@/components/schedule/LessonFeedback";
+import { Calendar, CreditCard, FileText, Clock, AlertCircle, CheckCircle2, Eye, Plus, Edit, Trash2, Copy, Download, Bell, Mail, Phone, MapPin, User, DollarSign, PiggyBank, RefreshCw, AlertCircle as AlertCircleIcon } from "lucide-react";
+import type { Trainee, TrainingPlan, TeacherPlan, StudentMonthlyPayment, StudentSchedule, ScheduleOccurrence, TeacherPixKey, TeacherAvailability } from "@/lib/domain/types";
+import { STUDIO_TZ, acceptsFeedback, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
 
 type PlanTab = "overview" | "schedule" | "payments" | "feedback";
 
@@ -37,7 +38,7 @@ export default function AlunoDetailPage() {
   const [showGeneratePayments, setShowGeneratePayments] = useState(false);
   const [generateCompetence, setGenerateCompetence] = useState("");
   const [generating, setGenerating] = useState(false);
-  const [showFeedback, setShowFeedback] = useState<{ occurrenceId: string; sessionId: string; planVersion: PlanVersion } | null>(null);
+  const [showFeedback, setShowFeedback] = useState<ScheduleOccurrence | null>(null);
 
   const data = useAsync(async () => {
     const trainee = await repo.getTrainee(actor, id!);
@@ -78,7 +79,7 @@ export default function AlunoDetailPage() {
   const pastOccurrences = useMemo(() => {
     if (occurrencesData.status !== "ready") return [];
     return (occurrencesData.data ?? [])
-      .filter((o) => o.status === "realizada" || (o.status === "agendada" && new Date(o.scheduledAt) < now))
+      .filter((o) => acceptsFeedback(o, now.getTime()))
       .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
       .slice(0, 10);
   }, [occurrencesData, now]);
@@ -449,8 +450,8 @@ export default function AlunoDetailPage() {
                             <p className="text-sm text-theme-muted">{o.gymName || "Academia não informada"} · {o.durationMin} min</p>
                           </div>
                         </div>
-                        <Button variant="secondary" size="sm" onClick={() => handleOpenFeedback(o)}>
-                          <Eye className="w-4 h-4 mr-1.5" /> Ver/Editar feedback
+                        <Button variant="secondary" size="sm" onClick={() => setShowFeedback(o)}>
+                          <Eye className="w-4 h-4 mr-1.5" /> Ver feedback
                         </Button>
                       </div>
                     </li>
@@ -459,15 +460,7 @@ export default function AlunoDetailPage() {
               )}
             </Panel>
 
-            {showFeedback && (
-              <FeedbackForm
-                occurrenceId={showFeedback.occurrenceId}
-                sessionId={showFeedback.sessionId}
-                planVersion={showFeedback.planVersion}
-                onClose={() => setShowFeedback(null)}
-                onSaved={() => { setShowFeedback(null); bump(); }}
-              />
-            )}
+            {showFeedback && <LessonFeedbackView occurrence={showFeedback} onClose={() => setShowFeedback(null)} />}
           </div>
         </TabContent>
       </Tabs>
@@ -479,20 +472,6 @@ export default function AlunoDetailPage() {
     repo.cancelOccurrence(actor, occurrenceId, "Cancelado pelo professor").then(() => bump()).catch((e) => setErr(e.message));
   }
 
-  function handleOpenFeedback(occurrence: ScheduleOccurrence) {
-    const plan = plans.find((p) => p.traineeId === trainee.id);
-    const publishedVersion = plan?.versions.find((v) => v.status === "published");
-    if (!publishedVersion) {
-      setErr("Não há treino publicado para este aluno.");
-      return;
-    }
-    const session = publishedVersion.sessions[0];
-    if (!session) {
-      setErr("Treino sem sessões definidas.");
-      return;
-    }
-    setShowFeedback({ occurrenceId: occurrence.id, sessionId: session.id, planVersion: publishedVersion });
-  }
 }
 
 function AvailabilityList({ actor, repo }: { actor: any; repo: any }) {
@@ -786,144 +765,5 @@ function PaymentForm({ payment, onClose, onSaved }: { payment: any; onClose: () 
         {err && <ErrorNote>{err}</ErrorNote>}
       </form>
     </div>
-  );
-}
-
-function FeedbackForm({ occurrenceId, sessionId, planVersion, onClose, onSaved }: { occurrenceId: string; sessionId: string; planVersion: any; onClose: () => void; onSaved: () => void }) {
-  const { repo, actor } = useData();
-  const [feedbacks, setFeedbacks] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  React.useEffect(() => {
-    repo.listStudentExerciseFeedback(actor, occurrenceId).then((data) => { setFeedbacks(data); setLoading(false); }).catch(() => setLoading(false));
-  }, [repo, actor, occurrenceId]);
-
-  const session = planVersion.sessions.find((s: any) => s.id === sessionId);
-  if (!session) return null;
-
-  const handleSave = async (exercise: any, performed: any) => {
-    setSaving(true);
-    try {
-      await repo.upsertStudentExerciseFeedback(actor, {
-        occurrenceId,
-        planVersionId: planVersion.id,
-        traineeId: actor.traineeId!,
-        sessionId,
-        prescribedId: exercise.id,
-        exerciseName: exercise.exerciseName || exercise.exerciseId,
-        prescribedDose: exercise.dose,
-        prescribedResistance: exercise.resistance,
-        prescribedEffort: exercise.effort,
-        performedDose: performed.dose,
-        performedResistance: performed.resistance,
-        performedEffort: performed.effort,
-        discomfortLevel: performed.discomfortLevel,
-        discomfortNote: performed.discomfortNote,
-        studentReport: performed.studentReport,
-      });
-      onSaved();
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (loading) return <Loading label="Carregando feedback…" />;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto max-h-screen">
-      <div className="w-full max-w-3xl rounded-panel border border-theme-border bg-theme-primary p-6 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">Feedback da aula</h2>
-          <Button variant="ghost" onClick={onClose}><ChevronDown className="w-5 h-5" /></Button>
-        </div>
-        <p className="mb-4 text-sm text-theme-muted">Sessão: {session.name} · {new Date().toLocaleDateString("pt-BR")}</p>
-        <div className="space-y-4">
-          {session.items.map((exercise: any) => {
-            const existing = feedbacks.find((f) => f.prescribedId === exercise.id);
-            return (
-              <FeedbackExerciseCard
-                key={exercise.id}
-                exercise={exercise}
-                existing={existing}
-                onSave={(performed) => handleSave(exercise, performed)}
-              />
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FeedbackExerciseCard({ exercise, existing, onSave }: { exercise: any; existing: any; onSave: (performed: any) => void }) {
-  const [editing, setEditing] = useState(!!existing);
-  const [performed, setPerformed] = useState({
-    dose: existing?.performedDose || { kind: "reps", sets: exercise.dose.sets || 3, repsMin: exercise.dose.repsMin || 8, repsMax: exercise.dose.repsMax || 12 },
-    resistance: existing?.performedResistance || exercise.resistance,
-    effort: existing?.performedEffort || { scale: "rpe", target: 7 },
-    discomfortLevel: existing?.discomfortLevel ?? null,
-    discomfortNote: existing?.discomfortNote || "",
-    studentReport: existing?.studentReport || "",
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave(performed);
-    setEditing(false);
-  };
-
-  if (!editing && !existing) {
-    return (
-      <Panel className="p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-medium">{exercise.exerciseName || exercise.exerciseId}</p>
-            <p className="text-sm text-theme-muted">{exercise.dose.kind === "reps" ? `${exercise.dose.sets}x ${exercise.dose.repsMin}-${exercise.dose.repsMax}` : `${exercise.dose.sets}x ${exercise.dose.seconds}s`} · {exercise.resistance.kind === "external_kg" ? exercise.resistance.kg + " kg" : exercise.resistance.kind}</p>
-          </div>
-          <Button size="sm" onClick={() => setEditing(true)}><Plus className="w-4 h-4 mr-1.5" /> Registrar</Button>
-        </div>
-      </Panel>
-    );
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="rounded-panel border border-theme-border bg-theme-primary p-4 space-y-4" noValidate>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-medium">{exercise.exerciseName || exercise.exerciseId}</p>
-          <p className="text-sm text-theme-muted">Prescrito: {exercise.dose.kind === "reps" ? `${exercise.dose.sets}x ${exercise.dose.repsMin}-${exercise.dose.repsMax}` : `${exercise.dose.sets}x ${exercise.dose.seconds}s`} · {exercise.resistance.kind === "external_kg" ? exercise.resistance.kg + " kg" : exercise.resistance.kind}</p>
-        </div>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}><ChevronUp className="w-4 h-4" /></Button>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Carga realizada (kg)" htmlFor={`fb-kg-${exercise.id}`}>
-          <input id={`fb-kg-${exercise.id}`} type="number" step="0.5" min="0" className={inputClass} value={performed.resistance.kind === "external_kg" ? performed.resistance.kg || "" : ""} onChange={(e) => setPerformed({ ...performed, resistance: { ...performed.resistance, kind: "external_kg", kg: Number(e.target.value) || null } })} />
-        </Field>
-        <Field label="RPE (0-10)" htmlFor={`fb-rpe-${exercise.id}`}>
-          <input id={`fb-rpe-${exercise.id}`} type="number" min="0" max="10" className={inputClass} value={performed.effort.target || ""} onChange={(e) => setPerformed({ ...performed, effort: { ...performed.effort, target: Number(e.target.value) || null } })} />
-        </Field>
-      </div>
-
-      <Field label="Desconforto (0-10)" htmlFor={`fb-disc-${exercise.id}`}>
-        <input id={`fb-disc-${exercise.id}`} type="number" min="0" max="10" className={inputClass} value={performed.discomfortLevel ?? ""} onChange={(e) => setPerformed({ ...performed, discomfortLevel: e.target.value ? Number(e.target.value) : null })} />
-      </Field>
-
-      <Field label="Nota de desconforto" htmlFor={`fb-disc-note-${exercise.id}`}>
-        <textarea id={`fb-disc-note-${exercise.id}`} className={inputClass} rows={2} value={performed.discomfortNote} onChange={(e) => setPerformed({ ...performed, discomfortNote: e.target.value })} placeholder="Onde sentiu, tipo de sensação..." />
-      </Field>
-
-      <Field label="Relato do aluno" htmlFor={`fb-report-${exercise.id}`}>
-        <textarea id={`fb-report-${exercise.id}`} className={inputClass} rows={3} value={performed.studentReport} onChange={(e) => setPerformed({ ...performed, studentReport: e.target.value })} placeholder="Como foi a execução, sensações, observações..." />
-      </Field>
-
-      <div className="flex gap-2">
-        <Button type="submit">Salvar</Button>
-        <Button variant="ghost" type="button" onClick={() => setEditing(false)}>Cancelar</Button>
-      </div>
-    </form>
   );
 }

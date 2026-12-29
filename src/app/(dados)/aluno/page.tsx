@@ -6,7 +6,7 @@ import Logo from "@/components/brand/Logo";
 import ThemeSelector from "@/components/appearance/ThemeSelector";
 import { useAsync, useData } from "@/components/providers/DataProvider";
 import SessionGate from "@/components/providers/SessionGate";
-import { Button, DemoBadge, EmptyState, ErrorNote, InfoNote, Loading, Panel } from "@/components/ui/primitives";
+import { Button, ButtonLink, DemoBadge, EmptyState, ErrorNote, InfoNote, Loading, Panel } from "@/components/ui/primitives";
 import { NumberInput } from "@/components/assessment/flow/controls";
 import { practitionerView } from "@/lib/domain/plans";
 import { itemName } from "@/lib/catalog/bridge";
@@ -105,7 +105,7 @@ export default function AlunoPage() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="lr-app-title text-2xl font-bold">Treino de hoje</h1>
-              {mode === "demo" && <DemoBadge />}
+              {mode === "demo" ? <DemoBadge /> : <ButtonLink href="/aluno/agenda" variant="secondary" size="sm">Minha agenda</ButtonLink>}
             </div>
             {fichas.length > 1 ? (
               <div role="tablist" aria-label="Ficha" className="grid gap-2 sm:grid-cols-2">

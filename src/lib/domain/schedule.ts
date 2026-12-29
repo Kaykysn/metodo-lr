@@ -150,3 +150,7 @@ export function weekStartOf(date: Date | string, tz: string = STUDIO_TZ): string
   const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   return addDays(day, -((dow + 6) % 7));
 }
+
+export function acceptsFeedback(o: { status: string; scheduledAt: string }, now = Date.now()): boolean {
+  return o.status === "realizada" || ((o.status === "agendada" || o.status === "reposicao") && new Date(o.scheduledAt).getTime() < now);
+}

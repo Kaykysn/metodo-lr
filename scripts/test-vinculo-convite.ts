@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { SupabaseRepository } from "../src/lib/data/supabase-repository";
+import { acceptsFeedback } from "../src/lib/domain/schedule";
 
 const root = process.cwd();
 const src = path.join(root, "src");
@@ -52,4 +54,42 @@ const agenda = read("src/app/(dados)/aluno/agenda/page.tsx");
 assert.ok(/convite/.test(agenda) && !/Escolher professor/.test(agenda));
 ok("Agenda do aluno sem vínculo explica o convite");
 
+async function feedbackDaAula() {
+  const run = async (existing: { id: string } | null) => {
+    const calls: { table: string; op: string; row: Record<string, unknown> }[] = [];
+    const db = {
+      from(table: string) {
+        let op = "select";
+        const q: Record<string, unknown> = {
+          select: () => q, eq: () => q,
+          insert: (row: Record<string, unknown>) => { op = "insert"; calls.push({ table, op, row }); return q; },
+          update: (row: Record<string, unknown>) => { op = "update"; calls.push({ table, op, row }); return q; },
+          maybeSingle: async () => ({ data: existing, error: null }),
+          single: async () => ({ data: table === "trainees" ? { owner_id: "professor" } : { id: "fb", ...calls[calls.length - 1].row }, error: null }),
+        };
+        return q;
+      },
+    };
+    const repo = new SupabaseRepository(db as never);
+    await repo.upsertStudentExerciseFeedback({ id: "aluno", name: "Aluno", role: "practitioner", traineeId: "ficha" }, {
+      occurrenceId: "aula", planVersionId: "v1", traineeId: "ficha", sessionId: "s1", prescribedId: "px1", exerciseName: "Remada", prescribedDose: {}, prescribedResistance: {}, studentReport: "Foi bem",
+    });
+    return calls;
+  };
+  const [novo] = await run(null);
+  assert.equal(novo.op, "insert");
+  assert.equal(novo.row.owner_id, "professor", "o dono é o professor da ficha, não o aluno");
+  const [edicao] = await run({ id: "fb" });
+  assert.equal(edicao.op, "update");
+  assert.ok(!("owner_id" in edicao.row) && !("prescribed_dose" in edicao.row), "editar não mexe no dono nem no que foi prescrito");
+  const now = Date.parse("2026-12-29T12:00:00Z");
+  const aula = (status: string, scheduledAt: string) => acceptsFeedback({ status, scheduledAt }, now);
+  assert.ok(aula("realizada", "2026-12-28T10:00:00Z") && aula("agendada", "2026-12-28T10:00:00Z"));
+  assert.ok(!aula("agendada", "2026-12-30T10:00:00Z") && !aula("cancelada", "2026-12-28T10:00:00Z"));
+  assert.ok(read("src/app/(dados)/aluno/agenda/page.tsx").includes("<LessonFeedbackForm"), "o aluno registra na agenda dele");
+  assert.ok(!read("src/app/(dados)/app/alunos/[id]/page.tsx").includes("upsertStudentExerciseFeedback"), "na ficha, o professor só lê");
+  ok("Feedback da aula: o aluno grava em nome do professor da ficha, e o professor só lê");
+}
+feedbackDaAula().then(() => {
 console.log(`\n${n} testes do vínculo pelo convite passaram.`);
+}).catch((e) => { console.error(e); process.exit(1); });

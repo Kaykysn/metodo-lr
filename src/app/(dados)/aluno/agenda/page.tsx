@@ -6,7 +6,8 @@ import { Badge, Button, ButtonLink, EmptyState, ErrorNote, Field, InfoNote, Load
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AlertCircle, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import type { ScheduleOccurrence, StudentSchedule, TeacherAvailability } from "@/lib/data/repository";
-import { WEEKDAYS, WEEKDAYS_SHORT, addDays, localParts, weekStartOf } from "@/lib/domain/schedule";
+import { LessonFeedbackForm } from "@/components/schedule/LessonFeedback";
+import { acceptsFeedback, WEEKDAYS, WEEKDAYS_SHORT, addDays, localParts, weekStartOf } from "@/lib/domain/schedule";
 
 const STATUS_LABEL: Record<string, string> = {
   agendada: "Agendada",
@@ -32,6 +33,7 @@ export default function AlunoAgendaPage() {
   const [weekStart, setWeekStart] = useState(() => weekStartOf(new Date()));
   const [scheduleForm, setScheduleForm] = useState<{ teacher: Teacher; schedule?: StudentSchedule } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<ScheduleOccurrence | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = useState<ScheduleOccurrence | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const myTeachers = useAsync(() => repo.listMyTeachers(actor), [repo, actor, revision]);
@@ -82,7 +84,7 @@ export default function AlunoAgendaPage() {
       <header className="border-b border-theme-border bg-theme-primary">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <span className="text-xl font-bold tracking-tight text-theme-text">Leandro Rangel</span>
-          <span className="text-sm text-theme-muted">Aluno</span>
+          <ButtonLink href="/aluno" variant="ghost" size="sm">Meu treino</ButtonLink>
         </div>
       </header>
 
@@ -132,6 +134,9 @@ export default function AlunoAgendaPage() {
                                 <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => setCancelTarget(o)}>
                                   <AlertCircle className="mr-1 h-3 w-3" /> Cancelar
                                 </Button>
+                              )}
+                              {acceptsFeedback(o) && (
+                                <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => setFeedbackTarget(o)}>Feedback</Button>
                               )}
                             </li>
                           );
@@ -190,6 +195,8 @@ export default function AlunoAgendaPage() {
             onSaved={() => { setScheduleForm(null); setNotice("Horário salvo. Seu professor foi avisado."); bump(); }}
           />
         )}
+
+        {feedbackTarget && <LessonFeedbackForm occurrence={feedbackTarget} onClose={() => setFeedbackTarget(null)} />}
 
         {cancelTarget && (
           <CancelConfirmModal occurrence={cancelTarget} onConfirm={confirmCancel} onCancel={() => setCancelTarget(null)} />

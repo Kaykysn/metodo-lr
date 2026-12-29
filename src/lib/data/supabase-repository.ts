@@ -686,30 +686,33 @@ export class SupabaseRepository implements Repository {
   }
 
   async upsertStudentExerciseFeedback(_actor: Actor, input: StudentExerciseFeedbackInput): Promise<StudentExerciseFeedback> {
-    const user = (await this.db.auth.getUser()).data.user;
-    if (!user) throw new Error("Autenticação necessária.");
-    const { data, error } = await this.db
-      .from("student_exercise_feedback")
-      .upsert({
-        occurrence_id: input.occurrenceId,
-        plan_version_id: input.planVersionId,
-        trainee_id: input.traineeId,
-        owner_id: user.id,
-        session_id: input.sessionId,
-        prescribed_id: input.prescribedId,
-        exercise_name: input.exerciseName,
-        prescribed_dose: input.prescribedDose,
-        prescribed_resistance: input.prescribedResistance,
-        prescribed_effort: input.prescribedEffort ?? null,
-        performed_dose: input.performedDose ?? null,
-        performed_resistance: input.performedResistance ?? null,
-        performed_effort: input.performedEffort ?? null,
-        discomfort_level: input.discomfortLevel ?? null,
-        discomfort_note: input.discomfortNote ?? null,
-        student_report: input.studentReport ?? null,
-      }, { onConflict: "occurrence_id,prescribed_id" })
-      .select()
-      .single();
+    const performed = {
+      performed_dose: input.performedDose ?? null,
+      performed_resistance: input.performedResistance ?? null,
+      performed_effort: input.performedEffort ?? null,
+      discomfort_level: input.discomfortLevel ?? null,
+      discomfort_note: input.discomfortNote ?? null,
+      student_report: input.studentReport ?? null,
+    };
+    const table = () => this.db.from("student_exercise_feedback");
+    const existing = must(await table().select("id").eq("occurrence_id", input.occurrenceId).eq("prescribed_id", input.prescribedId).maybeSingle()) as { id: string } | null;
+    const ownerId = existing ? null : (must(await this.db.from("trainees").select("owner_id").eq("id", input.traineeId).single()) as { owner_id: string }).owner_id;
+    const { data, error } = await (existing
+      ? table().update(performed).eq("id", existing.id)
+      : table().insert({
+          occurrence_id: input.occurrenceId,
+          plan_version_id: input.planVersionId,
+          trainee_id: input.traineeId,
+          owner_id: ownerId,
+          session_id: input.sessionId,
+          prescribed_id: input.prescribedId,
+          exercise_name: input.exerciseName,
+          prescribed_dose: input.prescribedDose,
+          prescribed_resistance: input.prescribedResistance,
+          prescribed_effort: input.prescribedEffort ?? null,
+          ...performed,
+        })
+    ).select().single();
     if (error) throw new Error(error.message);
     return {
       id: data.id,
