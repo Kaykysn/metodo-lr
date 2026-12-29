@@ -2,12 +2,13 @@
 
 import React, { useMemo, useState } from "react";
 import { useAsync, useData } from "@/components/providers/DataProvider";
-import { Badge, Button, ButtonLink, EmptyState, ErrorNote, Field, InfoNote, Loading, Panel, formatDateBR, inputClass } from "@/components/ui/primitives";
+import { Badge, Button, EmptyState, ErrorNote, Field, InfoNote, Loading, Panel, formatDateBR, inputClass } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AlertCircle, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import type { ScheduleOccurrence, StudentSchedule, TeacherAvailability } from "@/lib/data/repository";
 import { LessonFeedbackForm } from "@/components/schedule/LessonFeedback";
-import { acceptsFeedback, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, addDays, localParts, weekStartOf } from "@/lib/domain/schedule";
+import ReplaceLesson from "@/components/schedule/ReplaceLesson";
+import { acceptsFeedback, canReplace, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, addDays, localParts, weekStartOf } from "@/lib/domain/schedule";
 
 const STATUS_TONE: Record<string, "neutral" | "success" | "caution" | "danger" | "accent"> = {
   agendada: "success",
@@ -26,6 +27,7 @@ export default function AlunoAgendaPage() {
   const [scheduleForm, setScheduleForm] = useState<{ teacher: Teacher; schedule?: StudentSchedule } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<ScheduleOccurrence | null>(null);
   const [feedbackTarget, setFeedbackTarget] = useState<ScheduleOccurrence | null>(null);
+  const [replaceTarget, setReplaceTarget] = useState<ScheduleOccurrence | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const myTeachers = useAsync(() => repo.listMyTeachers(actor), [repo, actor, revision]);
@@ -72,14 +74,6 @@ export default function AlunoAgendaPage() {
   if (myTeachers.status === "error") return <ErrorNote>{myTeachers.error}</ErrorNote>;
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-theme-border bg-theme-primary">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-          <span className="text-xl font-bold tracking-tight text-theme-text">Leandro Rangel</span>
-          <ButtonLink href="/aluno" variant="ghost" size="sm">Meu treino</ButtonLink>
-        </div>
-      </header>
-
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
         {teachers.length === 0 ? (
           <>
@@ -126,6 +120,9 @@ export default function AlunoAgendaPage() {
                                 <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => setCancelTarget(o)}>
                                   <AlertCircle className="mr-1 h-3 w-3" /> Cancelar
                                 </Button>
+                              )}
+                              {canReplace(o, occurrences.data ?? []) && (
+                                <Button variant="secondary" size="sm" className="mt-1 w-full" onClick={() => setReplaceTarget(o)}>Repor aula</Button>
                               )}
                               {acceptsFeedback(o) && (
                                 <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => setFeedbackTarget(o)}>Feedback</Button>
@@ -188,13 +185,14 @@ export default function AlunoAgendaPage() {
           />
         )}
 
+        {replaceTarget && <ReplaceLesson occurrence={replaceTarget} onClose={() => setReplaceTarget(null)} onSaved={(m) => { setReplaceTarget(null); setNotice(m); bump(); }} />}
+
         {feedbackTarget && <LessonFeedbackForm occurrence={feedbackTarget} onClose={() => setFeedbackTarget(null)} />}
 
         {cancelTarget && (
           <CancelConfirmModal occurrence={cancelTarget} onConfirm={confirmCancel} onCancel={() => setCancelTarget(null)} />
         )}
       </main>
-    </div>
   );
 }
 

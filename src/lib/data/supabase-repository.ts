@@ -369,6 +369,19 @@ export class SupabaseRepository implements Repository {
     };
   }
 
+  async listMyTeacherPix(_actor: Actor) {
+    return (must(await this.db.rpc("my_teacher_pix")) as any[]).map((r) => ({
+      traineeId: r.trainee_id as string, pixKey: r.pix_key as string, pixKeyType: r.pix_key_type as string, holderName: r.holder_name as string,
+    }));
+  }
+
+  async setTraineePlan(_actor: Actor, traineeId: string, input: { teacherPlanId: string | null; paymentDueDay: number | null }) {
+    const r = must(await this.db.from("trainees").update({ teacher_plan_id: input.teacherPlanId, payment_due_day: input.paymentDueDay }).eq("id", traineeId).select().single());
+    return toTrainee(r);
+  }
+  async undoPayment(_actor: Actor, paymentId: string) {
+    must(await this.db.rpc("undo_payment", { p_payment_id: paymentId }));
+  }
   async listStudentMonthlyPayments(_actor: Actor, traineeId?: string): Promise<StudentMonthlyPayment[]> {
     let q = this.db.from("student_monthly_payments").select("*").order("competence", { ascending: false });
     if (traineeId) q = q.eq("trainee_id", traineeId);
@@ -606,6 +619,7 @@ export class SupabaseRepository implements Repository {
       gymName: r.gym_name,
       status: r.status,
       originalScheduledAt: r.original_scheduled_at,
+      rescheduledFrom: r.rescheduled_from ?? null,
       changeReason: r.change_reason,
       changedBy: r.changed_by,
       changedAt: r.changed_at,

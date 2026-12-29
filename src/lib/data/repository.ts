@@ -62,6 +62,10 @@ export interface Repository {
   getTeacherPixKey(actor: Actor): Promise<TeacherPixKey | null>;
   upsertTeacherPixKey(actor: Actor, input: TeacherPixKeyInput): Promise<TeacherPixKey>;
 
+  listMyTeacherPix(actor: Actor): Promise<{ traineeId: string; pixKey: string; pixKeyType: string; holderName: string }[]>;
+
+  setTraineePlan(actor: Actor, traineeId: string, input: { teacherPlanId: string | null; paymentDueDay: number | null }): Promise<Trainee>;
+  undoPayment(actor: Actor, paymentId: string): Promise<void>;
   listStudentMonthlyPayments(actor: Actor, traineeId?: string): Promise<StudentMonthlyPayment[]>;
   generateMonthlyPayments(actor: Actor, competence: string): Promise<number>;
   recordPayment(actor: Actor, paymentId: string, paidValueCents: number, method: string, note?: string): Promise<StudentMonthlyPayment>;
@@ -266,6 +270,7 @@ export interface ScheduleOccurrence {
   gymName: string | null;
   status: "agendada" | "realizada" | "cancelada" | "remarcada" | "perdida" | "reposicao";
   originalScheduledAt: string | null;
+  rescheduledFrom?: string | null;
   changeReason: string | null;
   changedBy: string | null;
   changedAt: string | null;
@@ -755,6 +760,16 @@ export class DemoRepository implements Repository {
     throw new Error("Não disponível na demonstração. Configure o Supabase.");
   }
 
+  async listMyTeacherPix(_actor: Actor): Promise<{ traineeId: string; pixKey: string; pixKeyType: string; holderName: string }[]> {
+    return [];
+  }
+
+  async setTraineePlan(_actor: Actor, _traineeId: string, _input: { teacherPlanId: string | null; paymentDueDay: number | null }): Promise<Trainee> {
+    throw new Error("Não disponível na demonstração. Configure o Supabase.");
+  }
+  async undoPayment(_actor: Actor, _paymentId: string): Promise<void> {
+    throw new Error("Não disponível na demonstração. Configure o Supabase.");
+  }
   async listStudentMonthlyPayments(_actor: Actor, _traineeId?: string): Promise<StudentMonthlyPayment[]> {
     return [];
   }

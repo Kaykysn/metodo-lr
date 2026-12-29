@@ -2,11 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import Logo from "@/components/brand/Logo";
-import ThemeSelector from "@/components/appearance/ThemeSelector";
 import { useAsync, useData } from "@/components/providers/DataProvider";
-import SessionGate from "@/components/providers/SessionGate";
-import { Button, ButtonLink, DemoBadge, EmptyState, ErrorNote, InfoNote, Loading, Panel } from "@/components/ui/primitives";
+import { Button, DemoBadge, EmptyState, ErrorNote, InfoNote, Loading, Panel } from "@/components/ui/primitives";
 import { NumberInput } from "@/components/assessment/flow/controls";
 import { practitionerView } from "@/lib/domain/plans";
 import { itemName } from "@/lib/catalog/bridge";
@@ -75,15 +72,7 @@ export default function AlunoPage() {
   };
 
   return (
-    <div className="min-h-screen">
-      <header className="lr-app-header border-b border-theme-border bg-theme-primary">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
-          <Link href="/" aria-label="Página inicial" className="text-theme-text"><Logo variant="horizontal" size={30} frame="accent" /></Link>
-          <ThemeSelector compact />
-        </div>
-      </header>
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
-        <SessionGate>
         {mode === "demo" && (
           <InfoNote tone="caution">
             {actor.role === "practitioner" ? (
@@ -105,7 +94,7 @@ export default function AlunoPage() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="lr-app-title text-2xl font-bold">Treino de hoje</h1>
-              {mode === "demo" ? <DemoBadge /> : <ButtonLink href="/aluno/agenda" variant="secondary" size="sm">Minha agenda</ButtonLink>}
+              {mode === "demo" && <DemoBadge />}
             </div>
             {fichas.length > 1 ? (
               <div role="tablist" aria-label="Ficha" className="grid gap-2 sm:grid-cols-2">
@@ -186,8 +175,6 @@ export default function AlunoPage() {
             <Button onClick={submit} className="w-full sm:w-auto">Registrar sessão</Button>
           </>
         )}
-        </SessionGate>
       </main>
-    </div>
   );
 }

@@ -3,10 +3,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, ClipboardList, Dumbbell, LineChart, Library, BookOpen, UserCog, Menu, X, RotateCcw, LogOut, PersonStanding, BicepsFlexed, BadgeCheck } from "lucide-react";
+import { LayoutDashboard, Users, ClipboardList, Dumbbell, LineChart, Library, BookOpen, UserCog, Menu, X, RotateCcw, LogOut, PersonStanding, BicepsFlexed, BadgeCheck, Bell, CreditCard } from "lucide-react";
 import Logo from "@/components/brand/Logo";
 import ThemeSelector from "@/components/appearance/ThemeSelector";
-import { useData } from "@/components/providers/DataProvider";
+import { useAsync, useData } from "@/components/providers/DataProvider";
 import SessionGate from "@/components/providers/SessionGate";
 import { DEMO_ACTORS } from "@/lib/data/seed";
 import { ROLE_LABEL } from "@/lib/domain/roles";
@@ -14,7 +14,7 @@ import { DEMO_SCENARIOS, isDemoScenario } from "@/lib/subscription/simulation";
 import { TrialBanner } from "@/components/subscription/PlanNotices";
 import { AREA_LABEL, AREA_PATH, type AreaAccess } from "@/lib/domain/professional-areas";
 
-type NavItem = { label: string; href: string; icon: typeof LayoutDashboard };
+type NavItem = { label: string; href: string; icon: typeof LayoutDashboard; count?: number };
 
 const NAV: NavItem[] = [
   { label: "Visão geral", href: "/app", icon: LayoutDashboard },
@@ -32,16 +32,22 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function navFor(areas: AreaAccess | null): NavItem[] {
+function navFor(areas: AreaAccess | null, unread: number | null): NavItem[] {
   const panels: NavItem[] = (areas?.areas ?? []).map((a) => ({ label: AREA_LABEL[a], href: AREA_PATH[a], icon: a === "pilates" ? PersonStanding : BicepsFlexed }));
-  return [NAV[0], ...panels, ...NAV.slice(1)];
+  const teacher: NavItem[] = unread === null ? [] : [
+    { label: "Planos dos alunos", href: "/app/planos", icon: CreditCard },
+    { label: "Notificações", href: "/app/notificacoes", icon: Bell, count: unread },
+  ];
+  return [NAV[0], ...panels, NAV[1], ...teacher, ...NAV.slice(2)];
 }
 
 function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  const { areas } = useData();
+  const { areas, repo, actor, mode, session, revision } = useData();
+  const isTeacher = mode === "supabase" && session.status === "active" && (actor.role === "teacher" || actor.role === "physiotherapist");
+  const unread = useAsync(async () => (isTeacher ? (await repo.listTeacherNotifications(actor, true)).length : 0), [repo, actor, isTeacher, revision, pathname]);
   return (
     <ul className="space-y-0.5">
-      {navFor(areas).map(({ label, href, icon: Icon }) => {
+      {navFor(areas, isTeacher ? unread.data ?? 0 : null).map(({ label, href, icon: Icon, count }) => {
         const active = isActive(pathname, href);
         return (
           <li key={href}>
@@ -55,6 +61,7 @@ function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () =
             >
               <Icon className={`h-[18px] w-[18px] ${active ? "text-theme-teal" : ""}`} aria-hidden="true" />
               {label}
+              {!!count && <span className="ml-auto rounded-full bg-action px-2 py-0.5 text-xs font-semibold text-action-text">{count > 99 ? "99+" : count}<span className="sr-only"> não lidas</span></span>}
             </Link>
           </li>
         );

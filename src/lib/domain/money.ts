@@ -13,3 +13,10 @@ export function reaisInput(cents: number): string {
 export function missingCents(p: { valueCents: number; paidValueCents?: number | null }): number {
   return Math.max(0, p.valueCents - (p.paidValueCents ?? 0));
 }
+
+export const PAYMENT_LABEL: Record<string, string> = { pendente: "Pendente", parcial: "Parcial", pago: "Paga", isento: "Isenta", cancelado: "Cancelada" };
+export const PIX_TYPE_LABEL: Record<string, string> = { cpf: "CPF", cnpj: "CNPJ", email: "E-mail", phone: "Telefone", evp: "Chave aleatória", aleatoria: "Chave aleatória" };
+
+export function competenceLabel(competence: string): string {
+  return new Date(`${competence.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+}

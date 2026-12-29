@@ -317,6 +317,7 @@ export interface ScheduleOccurrence {
   gymName: string | null;
   status: "agendada" | "realizada" | "cancelada" | "remarcada" | "perdida" | "reposicao";
   originalScheduledAt: string | null;
+  rescheduledFrom?: string | null;
   changeReason: string | null;
   changedBy: string | null;
   changedAt: string | null;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { localParts, sortNotes, weekStartOf, upcomingAppointments, zonedToUtc, type FollowUpNote, type SessionChange, type WeeklySlot } from "../src/lib/domain/schedule";
+import { canReplace, localParts, replacementSlots, sortNotes, weekStartOf, upcomingAppointments, zonedToUtc, type FollowUpNote, type SessionChange, type WeeklySlot } from "../src/lib/domain/schedule";
 
 let n = 0;
 const ok = (m: string) => console.log(`✓ ${++n}. ${m}`);
@@ -49,5 +49,16 @@ assert.equal(weekStartOf("2026-11-23"), "2026-11-23");
 assert.equal(weekStartOf(new Date(zonedToUtc("2026-11-22", "22:30"))), "2026-11-16", "domingo 22:30 em Brasília (já segunda em UTC)");
 assert.equal(weekStartOf(new Date(zonedToUtc("2026-11-23", "00:10"))), "2026-11-23");
 ok("Início da semana no fuso do estabelecimento");
+
+const quarta = zonedToUtc("2026-11-25", "12:00");
+const cancelada = { id: "c", status: "cancelada", weekStart: "2026-11-23" };
+assert.equal(canReplace(cancelada, [cancelada], quarta), true);
+assert.equal(canReplace({ ...cancelada, status: "perdida" }, [], quarta), false, "falta não se repõe");
+assert.equal(canReplace({ ...cancelada, weekStart: "2026-11-16" }, [], quarta), false, "semana encerrada");
+assert.equal(canReplace(cancelada, [{ id: "r", status: "reposicao", weekStart: "2026-11-23", rescheduledFrom: "c" }], quarta), false, "já reposta");
+assert.equal(canReplace(cancelada, [{ id: "r", status: "cancelada", weekStart: "2026-11-23", rescheduledFrom: "c" }], quarta), true, "a reposição também foi cancelada");
+const livres = replacementSlots([{ weekday: 0, startTime: "08:00" }, { weekday: 1, startTime: "07:00" }, { weekday: 3, startTime: "18:00" }, { weekday: 3, startTime: "07:00" }], "2026-11-23", quarta);
+assert.deepEqual(livres.map((s) => `${s.date} ${s.startTime}`), ["2026-11-25 18:00", "2026-11-29 08:00"], "só o que não passou; domingo fecha a semana");
+ok("Reposição na mesma semana, uma vez, em horário que não passou");
 
 console.log(`\n${n} testes do acompanhamento passaram.`);

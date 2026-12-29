@@ -157,3 +157,18 @@ export function weekStartOf(date: Date | string, tz: string = STUDIO_TZ): string
 export function acceptsFeedback(o: { status: string; scheduledAt: string }, now = Date.now()): boolean {
   return o.status === "realizada" || ((o.status === "agendada" || o.status === "reposicao") && new Date(o.scheduledAt).getTime() < now);
 }
+
+type OccurrenceLike = { id: string; status: string; weekStart: string; rescheduledFrom?: string | null };
+
+export function canReplace(o: OccurrenceLike, all: OccurrenceLike[], now = Date.now()): boolean {
+  return o.status === "cancelada"
+    && zonedToUtc(addDays(o.weekStart, 7), "00:00") > now
+    && !all.some((x) => x.rescheduledFrom === o.id && ["agendada", "reposicao", "realizada"].includes(x.status));
+}
+
+export function replacementSlots<T extends { weekday: number; startTime: string }>(slots: T[], weekStart: string, now = Date.now()): (T & { date: string })[] {
+  return slots
+    .map((s) => ({ ...s, date: addDays(weekStart, (s.weekday + 6) % 7) }))
+    .filter((s) => zonedToUtc(s.date, s.startTime) > now)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+}

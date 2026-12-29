@@ -12,12 +12,14 @@ import { canPerform, hasFeature } from "@/lib/subscription/entitlements";
 import { ARCHIVED_MESSAGE } from "@/lib/data/repository";
 import FollowUpPanel from "@/components/followup/FollowUpPanel";
 import TraineePhotos from "@/components/posture/TraineePhotos";
+import TraineePlanPanel from "@/components/trainee/TraineePlanPanel";
+import ReplaceLesson from "@/components/schedule/ReplaceLesson";
 import PractitionerAccessPanel from "@/components/trainee/PractitionerAccessPanel";
 import { LessonFeedbackView } from "@/components/schedule/LessonFeedback";
 import { Calendar, CreditCard, FileText, Clock, AlertCircle, CheckCircle2, Eye, Plus, Edit, Trash2, Copy, Download, Bell, Mail, Phone, MapPin, User, DollarSign, PiggyBank, RefreshCw, AlertCircle as AlertCircleIcon } from "lucide-react";
 import type { Trainee, TrainingPlan, TeacherPlan, StudentMonthlyPayment, StudentSchedule, ScheduleOccurrence, TeacherPixKey, TeacherAvailability } from "@/lib/domain/types";
-import { missingCents, parseReais, reaisInput } from "@/lib/domain/money";
-import { STUDIO_TZ, acceptsFeedback, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
+import { PIX_TYPE_LABEL, missingCents, parseReais, reaisInput } from "@/lib/domain/money";
+import { STUDIO_TZ, acceptsFeedback, canReplace, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
 
 type PlanTab = "overview" | "schedule" | "payments" | "feedback";
 
@@ -38,6 +40,8 @@ export default function AlunoDetailPage() {
   const [showGeneratePayments, setShowGeneratePayments] = useState(false);
   const [generateCompetence, setGenerateCompetence] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [replaceTarget, setReplaceTarget] = useState<ScheduleOccurrence | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState<ScheduleOccurrence | null>(null);
 
   const data = useAsync(async () => {
@@ -68,6 +72,11 @@ export default function AlunoDetailPage() {
       .filter((o) => new Date(o.scheduledAt) >= now)
       .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
       .slice(0, 5);
+  }, [occurrencesData, now]);
+
+  const toReplace = useMemo(() => {
+    const all = occurrencesData.data ?? [];
+    return all.filter((o) => canReplace(o, all, now.getTime())).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   }, [occurrencesData, now]);
 
   const pastOccurrences = useMemo(() => {
@@ -192,19 +201,6 @@ export default function AlunoDetailPage() {
                   ))}
                 </ul>
               )}
-
-              {activePlan && (
-                <div className="mt-6 p-4 rounded-panel border border-theme-border bg-theme-primary">
-                  <h3 className="font-semibold mb-2">Plano ativo do aluno</h3>
-                  <dl className="grid gap-2 sm:grid-cols-2 text-sm">
-                    <div><dt className="text-theme-muted">Plano</dt><dd className="font-medium">{activePlan.name}</dd></div>
-                    <div><dt className="text-theme-muted">Valor</dt><dd className="font-medium">{formatCurrency(activePlan.monthlyValueCents)}</dd></div>
-                    <div><dt className="text-theme-muted">Frequência</dt><dd className="font-medium">{activePlan.weeklyFrequency}x/semana</dd></div>
-                    <div><dt className="text-theme-muted">Vencimento</dt><dd className="font-medium">{trainee.paymentDueDay ? `Dia ${trainee.paymentDueDay}` : "Não definido"}</dd></div>
-                    <div><dt className="text-theme-muted">Competência</dt><dd className="font-medium">{trainee.currentCompetence ? formatDateBR(trainee.currentCompetence) : "Não definida"}</dd></div>
-                  </dl>
-                </div>
-              )}
             </Panel>
           </div>
 
@@ -217,6 +213,7 @@ export default function AlunoDetailPage() {
 
         <TabContent value="schedule">
           <div className="space-y-6">
+            {notice && <InfoNote>{notice}</InfoNote>}
             <Panel className="p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-lg font-bold">Disponibilidade do professor</h2>
@@ -237,6 +234,7 @@ export default function AlunoDetailPage() {
                   <Button onClick={() => setShowScheduleForm({ traineeId: trainee.id, mode: "create" })}><Plus className="w-4 h-4 mr-2" /> Definir horário</Button>
                 )}
               </div>
+              {!activePlan && <p className="mb-3 text-sm text-theme-muted">Para definir um horário fixo, escolha antes o plano do aluno. <button type="button" className="font-semibold text-theme-text underline underline-offset-2" onClick={() => setActivePlanTab("payments")}>Escolher plano</button></p>}
               {showScheduleForm && (
                 <ScheduleForm
                   mode={showScheduleForm.mode}
@@ -256,6 +254,22 @@ export default function AlunoDetailPage() {
                 onDelete={handleRemoveSchedule}
               />
             </Panel>
+
+            {toReplace.length > 0 && (
+              <Panel className="p-5">
+                <h2 className="mb-1 text-lg font-bold">Canceladas que podem ser repostas</h2>
+                <p className="text-sm text-theme-muted">A reposição é feita na mesma semana. O aluno também pode marcar pela agenda dele.</p>
+                <ul className="divide-y divide-theme-border">
+                  {toReplace.map((o) => (
+                    <li key={o.id} className="flex min-h-[56px] items-center justify-between gap-2 py-2">
+                      <p className="font-medium">{new Date(o.scheduledAt).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: STUDIO_TZ })}</p>
+                      {canCreate("trainee.write") && <Button variant="secondary" size="sm" onClick={() => setReplaceTarget(o)}>Repor aula</Button>}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+            {replaceTarget && <ReplaceLesson occurrence={replaceTarget} onClose={() => setReplaceTarget(null)} onSaved={(m) => { setReplaceTarget(null); setNotice(m); bump(); }} />}
 
             <Panel className="p-5">
               <h2 className="mb-3 text-lg font-bold">Próximas aulas</h2>
@@ -292,6 +306,8 @@ export default function AlunoDetailPage() {
 
         <TabContent value="payments">
           <div className="space-y-6">
+            <TraineePlanPanel trainee={trainee} plans={teacherPlans} canWrite={canCreate("trainee.write")} />
+
             <Panel className="p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-lg font-bold">Chave Pix para pagamento</h2>
@@ -312,7 +328,7 @@ export default function AlunoDetailPage() {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-3 p-4 rounded-panel border border-theme-border bg-theme-primary">
                     <div className="flex-1 min-w-[200px]">
-                      <p className="text-sm text-theme-muted">Chave ({pixKey.pixKeyType})</p>
+                      <p className="text-sm text-theme-muted">Chave ({PIX_TYPE_LABEL[pixKey.pixKeyType] ?? pixKey.pixKeyType})</p>
                       <p className="font-mono font-semibold break-all">{pixKey.pixKey}</p>
                     </div>
                     <div className="flex-1 min-w-[200px]">
@@ -323,7 +339,7 @@ export default function AlunoDetailPage() {
                       <Copy className="w-4 h-4 mr-1.5" /> Copiar chave
                     </Button>
                   </div>
-                  <p className="text-sm text-theme-muted">Passe esta chave para o aluno pagar a mensalidade. Depois de conferir o extrato, você mesmo marca o pagamento como recebido.</p>
+                  <p className="text-sm text-theme-muted">O aluno vê esta chave na área dele, em Mensalidades. Depois de conferir o extrato, você mesmo marca o pagamento como recebido.</p>
                 </div>
               ) : (
                 <div className="p-4 rounded-panel border border-status-caution-border bg-status-caution-bg text-status-caution-fg text-sm">
@@ -342,6 +358,7 @@ export default function AlunoDetailPage() {
                   </Button>
                 )}
               </div>
+              <p className="mb-3 text-sm text-theme-muted">{activePlan ? "Cria a mensalidade do mês para todos os seus alunos com plano. Quem já tem a do mês não recebe outra." : "Escolha antes o plano do aluno."}</p>
               {showGeneratePayments && (
                 <div className="p-4 rounded-panel border border-theme-border bg-theme-primary space-y-3">
                   <Field label="Competência (mês de referência)" htmlFor="comp">
@@ -376,6 +393,7 @@ export default function AlunoDetailPage() {
                         </div>
                       </div>
                       <div className="flex gap-2 sm:ml-auto">
+                        {p.status === "parcial" && canCreate("trainee.write") && <Button variant="ghost" size="sm" onClick={() => handleUndoPayment(p)}>Desfazer</Button>}
                         <Button variant="secondary" size="sm" onClick={() => setShowPaymentForm({ paymentId: p.id })}>
                           <DollarSign className="w-4 h-4 mr-1.5" /> Registrar pagamento
                         </Button>
@@ -403,6 +421,7 @@ export default function AlunoDetailPage() {
                           <p className="text-sm text-theme-muted">Pago em: {p.paidAt ? formatDateBR(p.paidAt) : "—"} · Valor: {formatCurrency(p.paidValueCents || 0)} · {p.paymentMethod}</p>
                         </div>
                       </div>
+                      {canCreate("trainee.write") && <Button variant="ghost" size="sm" onClick={() => handleUndoPayment(p)}>Desfazer</Button>}
                     </li>
                   ))}
                 </ul>
@@ -455,6 +474,12 @@ export default function AlunoDetailPage() {
       </Tabs>
     </div>
   );
+
+  function handleUndoPayment(p: StudentMonthlyPayment) {
+    if (!confirm(`Desfazer o pagamento de ${formatCurrency(p.paidValueCents || 0)} da mensalidade com vencimento em ${formatDateBR(p.dueDate)}? Ela volta a ficar pendente, com o valor inteiro.`)) return;
+    setErr(null);
+    repo.undoPayment(actor, p.id).then(() => bump()).catch((e) => setErr(e.message));
+  }
 
   function handleRemoveSchedule(s: StudentSchedule) {
     if (!confirm(`Remover o horário fixo de ${WEEKDAYS[s.weekday]} às ${s.startTime}? As próximas aulas desse horário saem da agenda. As aulas já dadas e o feedback continuam guardados.`)) return;
@@ -649,7 +674,7 @@ function PixKeyForm({ initial, onClose, onSaved }: { initial: any; onClose: () =
   const { repo, actor } = useData();
   const [form, setForm] = useState({
     pixKey: initial?.pixKey || "",
-    pixKeyType: initial?.pixKeyType || "cpf",
+    pixKeyType: (initial?.pixKeyType === "evp" ? "aleatoria" : initial?.pixKeyType) || "cpf",
     holderName: initial?.holderName || "",
     holderDocument: initial?.holderDocument || "",
   });
@@ -678,7 +703,6 @@ function PixKeyForm({ initial, onClose, onSaved }: { initial: any; onClose: () =
           <option value="cnpj">CNPJ</option>
           <option value="email">E-mail</option>
           <option value="phone">Telefone</option>
-          <option value="evp">EVP (chave aleatória)</option>
           <option value="aleatoria">Chave aleatória</option>
         </select>
       </Field>
