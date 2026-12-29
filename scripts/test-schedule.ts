@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { canReplace, localParts, replacementSlots, sortNotes, weekStartOf, upcomingAppointments, zonedToUtc, type FollowUpNote, type SessionChange, type WeeklySlot } from "../src/lib/domain/schedule";
+import { canReplace, localParts, nextLessons, replacementSlots, sortNotes, weekStartOf, upcomingAppointments, zonedToUtc, type FollowUpNote, type SessionChange, type WeeklySlot } from "../src/lib/domain/schedule";
 
 let n = 0;
 const ok = (m: string) => console.log(`✓ ${++n}. ${m}`);
@@ -60,5 +60,11 @@ assert.equal(canReplace(cancelada, [{ id: "r", status: "cancelada", weekStart: "
 const livres = replacementSlots([{ weekday: 0, startTime: "08:00" }, { weekday: 1, startTime: "07:00" }, { weekday: 3, startTime: "18:00" }, { weekday: 3, startTime: "07:00" }], "2026-11-23", quarta);
 assert.deepEqual(livres.map((s) => `${s.date} ${s.startTime}`), ["2026-11-25 18:00", "2026-11-29 08:00"], "só o que não passou; domingo fecha a semana");
 ok("Reposição na mesma semana, uma vez, em horário que não passou");
+
+const aula = (id: string, date: string, studentScheduleId = "h1") => ({ id, studentScheduleId, scheduledAt: new Date(zonedToUtc(date, "08:00")).toISOString() });
+const aulas = [aula("a5", "2026-12-21"), aula("a4", "2026-12-14"), aula("a3", "2026-12-07"), aula("outro", "2026-11-30", "h2"), aula("a2", "2026-11-30"), aula("passou", "2026-11-23")];
+assert.deepEqual(nextLessons(aulas, "h1", quarta).map((o) => o.id), ["a2", "a3", "a4"]);
+assert.equal(aulas[0].id, "a5", "não altera a lista recebida");
+ok("Horário fixo mostra as próximas aulas, da mais perto para a mais distante");
 
 console.log(`\n${n} testes do acompanhamento passaram.`);

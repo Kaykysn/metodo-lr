@@ -166,6 +166,13 @@ export function canReplace(o: OccurrenceLike, all: OccurrenceLike[], now = Date.
     && !all.some((x) => x.rescheduledFrom === o.id && ["agendada", "reposicao", "realizada"].includes(x.status));
 }
 
+export function nextLessons<T extends { studentScheduleId: string | null; scheduledAt: string }>(lessons: T[], scheduleId: string, now = Date.now(), limit = 3): T[] {
+  return lessons
+    .filter((o) => o.studentScheduleId === scheduleId && Date.parse(o.scheduledAt) >= now)
+    .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))
+    .slice(0, limit);
+}
+
 export function replacementSlots<T extends { weekday: number; startTime: string }>(slots: T[], weekStart: string, now = Date.now()): (T & { date: string })[] {
   return slots
     .map((s) => ({ ...s, date: addDays(weekStart, (s.weekday + 6) % 7) }))

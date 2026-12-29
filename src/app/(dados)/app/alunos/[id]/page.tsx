@@ -19,7 +19,7 @@ import { LessonFeedbackView } from "@/components/schedule/LessonFeedback";
 import { Calendar, CreditCard, FileText, Clock, AlertCircle, CheckCircle2, Eye, Plus, Edit, Trash2, Copy, Download, Bell, Mail, Phone, MapPin, User, DollarSign, PiggyBank, RefreshCw, AlertCircle as AlertCircleIcon } from "lucide-react";
 import type { Trainee, TrainingPlan, TeacherPlan, StudentMonthlyPayment, StudentSchedule, ScheduleOccurrence, TeacherPixKey, TeacherAvailability } from "@/lib/domain/types";
 import { PIX_TYPE_LABEL, missingCents, parseReais, reaisInput } from "@/lib/domain/money";
-import { STUDIO_TZ, acceptsFeedback, canReplace, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
+import { STUDIO_TZ, acceptsFeedback, canReplace, nextLessons, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
 
 type PlanTab = "overview" | "schedule" | "payments" | "feedback";
 
@@ -587,7 +587,7 @@ function StudentScheduleList({ schedules, occurrences, canWrite, onEdit, onDelet
             )}
           </div>
           <div className="mt-2 ml-10 border-l border-theme-border pl-3 space-y-1">
-            {occurrences.filter((o: any) => o.studentScheduleId === s.id).slice(0, 3).map((o: any) => (
+            {nextLessons(occurrences as ScheduleOccurrence[], s.id).map((o) => (
               <div key={o.id} className="text-sm text-theme-muted flex items-center gap-2">
                 <span className="w-36">{new Date(o.scheduledAt).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: STUDIO_TZ })}</span>
                 <Badge tone={o.status === "realizada" ? "success" : o.status === "cancelada" ? "danger" : o.status === "perdida" ? "danger" : o.status === "reposicao" ? "caution" : "neutral"}>{OCCURRENCE_LABEL[o.status] ?? o.status}</Badge>
