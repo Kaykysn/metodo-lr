@@ -72,11 +72,11 @@ export default function ThemeSelector({ compact = false, tone = "surface", class
               selected ? active : idle
             }`}
           >
-            <Icon
-              className={`h-4 w-4 ${selected ? (inverse ? "text-brand-300" : "text-theme-teal") : ""}`}
-              aria-hidden="true"
-            />
-            {!compact && <span>{opt.label}</span>}
+            {compact ? (
+              <Icon className={`h-4 w-4 ${selected ? (inverse ? "text-brand-300" : "text-theme-teal") : ""}`} aria-hidden="true" />
+            ) : (
+              <span>{opt.label}</span>
+            )}
           </button>
         );
       })}

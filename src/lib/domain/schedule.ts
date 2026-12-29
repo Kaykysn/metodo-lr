@@ -53,6 +53,9 @@ export interface Appointment {
 }
 
 export const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"] as const;
+export const OCCURRENCE_LABEL: Record<string, string> = {
+  agendada: "Agendada", reposicao: "Reposição", cancelada: "Cancelada", perdida: "Falta", remarcada: "Remarcada", realizada: "Realizada",
+};
 export const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
 
 const partsFmt = new Map<string, Intl.DateTimeFormat>();

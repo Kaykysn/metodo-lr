@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAsync, useData } from "@/components/providers/DataProvider";
-import { Badge, Button, ButtonLink, EmptyState, ErrorNote, Loading, Panel, formatDateBR } from "@/components/ui/primitives";
+import { Badge, Button, ButtonLink, EmptyState, ErrorNote, Loading, Panel, formatDateBR, inputClass } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Bell, Eye, Mail, Calendar, CreditCard, AlertCircle, CheckCircle2, XCircle, User, MessageSquare, ArrowRight, Filter, Loader2, MapPin } from "lucide-react";
 import type { TeacherNotification } from "@/lib/domain/types";
@@ -16,7 +16,7 @@ const TYPE_LABEL: Record<TeacherNotification["type"], string> = {
   cancellation: "Cancelamento",
   late_cancellation: "Desistência tardia",
   feedback_edit: "Feedback editado",
-  payment_recorded: "Mensalidade paga",
+  payment_recorded: "Pagamento",
 };
 
 const TYPE_ICON: Record<TeacherNotification["type"], React.ComponentType<{ className?: string }>> = {
@@ -95,7 +95,8 @@ export default function NotificacoesPage() {
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value as "all" | "unread")}
-            className="inputClass min-w-[180px]"
+            aria-label="Mostrar"
+            className={`${inputClass} min-w-[180px]`}
           >
             <option value="unread">Não lidas</option>
             <option value="all">Todas</option>
@@ -147,9 +148,6 @@ function NotificationCard({ notification, onMarkRead, getLink }: { notification:
           </div>
           <h3 className={`mt-1 font-medium ${isUnread ? "text-theme-text" : "text-theme-muted"}`}>{notification.title}</h3>
           <p className="mt-1 text-sm text-theme-muted">{notification.summary}</p>
-          {notification.traineeId && (
-            <p className="mt-1 text-xs text-theme-subtle">Aluno: {notification.traineeId}</p>
-          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:ml-auto">

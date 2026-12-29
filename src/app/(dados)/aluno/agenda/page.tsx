@@ -7,16 +7,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { AlertCircle, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import type { ScheduleOccurrence, StudentSchedule, TeacherAvailability } from "@/lib/data/repository";
 import { LessonFeedbackForm } from "@/components/schedule/LessonFeedback";
-import { acceptsFeedback, WEEKDAYS, WEEKDAYS_SHORT, addDays, localParts, weekStartOf } from "@/lib/domain/schedule";
+import { acceptsFeedback, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, addDays, localParts, weekStartOf } from "@/lib/domain/schedule";
 
-const STATUS_LABEL: Record<string, string> = {
-  agendada: "Agendada",
-  reposicao: "Reposição",
-  cancelada: "Cancelada",
-  perdida: "Falta",
-  remarcada: "Remarcada",
-  realizada: "Realizada",
-};
 const STATUS_TONE: Record<string, "neutral" | "success" | "caution" | "danger" | "accent"> = {
   agendada: "success",
   reposicao: "accent",
@@ -127,7 +119,7 @@ export default function AlunoAgendaPage() {
                             <li key={o.id} className="rounded-control border border-theme-border bg-theme-secondary/60 p-2 text-xs">
                               <div className="flex items-center justify-between gap-1">
                                 <span className="font-mono font-semibold text-theme-text">{localParts(new Date(o.scheduledAt).getTime()).time}</span>
-                                <Badge tone={STATUS_TONE[o.status] ?? "neutral"}>{STATUS_LABEL[o.status] ?? o.status}</Badge>
+                                <Badge tone={STATUS_TONE[o.status] ?? "neutral"}>{OCCURRENCE_LABEL[o.status] ?? o.status}</Badge>
                               </div>
                               {o.gymName && <p className="mt-1 truncate text-theme-muted">{o.gymName}</p>}
                               {canCancel && (

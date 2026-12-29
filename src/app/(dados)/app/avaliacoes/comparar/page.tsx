@@ -4,7 +4,7 @@ import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAsync, useData } from "@/components/providers/DataProvider";
-import { DemoBadge, EmptyState, ErrorNote, Field, InfoNote, Loading, Panel, inputClass, formatDateBR } from "@/components/ui/primitives";
+import { ButtonLink, DemoBadge, EmptyState, ErrorNote, Field, InfoNote, Loading, Panel, inputClass, formatDateBR } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FeatureGate } from "@/components/subscription/PlanNotices";
 import { compareAssessments, type CompareLine } from "@/lib/domain/assessment-compare";
@@ -34,6 +34,7 @@ function Comparar() {
   }, [repo, actor, traineeId, revision]);
   const [ids, setIds] = useState<{ a: string; b: string }>({ a: "", b: "" });
 
+  if (!traineeId) return <EmptyState title="Escolha um aluno" action={<ButtonLink href="/app/alunos" variant="secondary">Ver alunos</ButtonLink>}>Abra a ficha do aluno e use “Comparar duas avaliações”.</EmptyState>;
   if (data.status === "loading") return <Loading />;
   if (data.status === "error") return <ErrorNote>{data.error}</ErrorNote>;
   if (!data.data) return <EmptyState title="Aluno não encontrado">Confira o endereço ou volte à lista.</EmptyState>;

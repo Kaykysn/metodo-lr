@@ -16,6 +16,7 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
 const toTrainee = (r: any): Trainee => ({
   id: r.id, ownerId: r.owner_id, code: r.code, displayName: r.display_name, birthYear: r.birth_year ?? undefined,
   goal: r.goal, experience: r.experience, createdAt: r.created_at, archivedAt: r.archived_at ?? null, isDemo: false,
+  teacherPlanId: r.teacher_plan_id ?? null, paymentDueDay: r.payment_due_day ?? null, currentCompetence: r.current_competence ?? null,
 });
 
 function toAssessment(r: any): Assessment {
@@ -49,6 +50,9 @@ const toTemplate = (r: any): AreaTemplate => ({
   sessions: Array.isArray(r.sessions) ? r.sessions : [], createdAt: r.created_at, updatedAt: r.updated_at,
 });
 
+const scheduleError = (e: { message: string; code?: string }) =>
+  new Error(e.code === "23505" ? "O aluno já tem este horário fixo. Escolha outro." : e.message);
+
 function rpcError(e: { message: string; code?: string } | null): never {
   const known = e?.code === "22023" || e?.code === "42501" || e?.code === "53400" || e?.code === "P0002";
   throw new Error(known && e?.message ? e.message : "Não foi possível concluir agora. Tente de novo.");
@@ -70,7 +74,9 @@ export class SupabaseRepository implements Repository {
     return must(await this.db.from("trainees").select("*").order("created_at")).map(toTrainee);
   }
   async getTrainee(_actor: Actor, id: string) {
-    const r = must(await this.db.from("trainees").select("*").eq("id", id).maybeSingle());
+    const res = await this.db.from("trainees").select("*").eq("id", id).maybeSingle();
+    if (res.error?.code === "22P02") return null;
+    const r = must(res);
     return r ? toTrainee(r) : null;
   }
   async createTrainee(actor: Actor, input: Pick<Trainee, "displayName" | "goal" | "experience" | "birthYear">) {
@@ -524,7 +530,7 @@ export class SupabaseRepository implements Repository {
       })
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw scheduleError(error);
     return {
       id: data.id,
       traineeId: data.trainee_id,
@@ -560,7 +566,7 @@ export class SupabaseRepository implements Repository {
       .eq("id", id)
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw scheduleError(error);
     return {
       id: data.id,
       traineeId: data.trainee_id,
@@ -579,7 +585,7 @@ export class SupabaseRepository implements Repository {
   }
 
   async deleteStudentSchedule(_actor: Actor, id: string): Promise<void> {
-    const { error } = await this.db.from("student_schedules").delete().eq("id", id);
+    const { error } = await this.db.rpc("teacher_remove_student_schedule", { p_schedule_id: id });
     if (error) throw new Error(error.message);
   }
 

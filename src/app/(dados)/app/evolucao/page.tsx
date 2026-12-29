@@ -11,6 +11,7 @@ import { aggregateMonthlyVolume, formatKgPtBR, type ExerciseSetRecord } from "@/
 import { EXERCISE_BY_ID } from "@/lib/domain/exercise-library";
 import { itemName } from "@/lib/catalog/bridge";
 import { published } from "@/lib/domain/plans";
+import { monthlyAdherence, prescribedById } from "@/lib/domain/adherence";
 import { regionLabel } from "@/components/assessment/AnatomyMap";
 import { FeatureGate } from "@/components/subscription/PlanNotices";
 import { hasFeature } from "@/lib/subscription/entitlements";
@@ -68,26 +69,14 @@ function Evolucao() {
   }));
   const vol = m ? aggregateMonthlyVolume(records, m) : null;
 
-  const plan = d?.plans.find((p) => published(p));
-  const doneDays = new Set((d?.logs ?? []).filter((l) => l.completed && l.date.startsWith(m)).map((l) => l.date)).size;
-  let planned = 0;
-  if (plan && m) {
-    const [y, mo] = m.split("-").map(Number);
-    const first = new Date(Date.UTC(y, mo - 1, 1));
-    const last = new Date(Date.UTC(y, mo, 0));
-    const start = new Date(`${plan.startDate}T00:00:00Z`);
-    const end = new Date(start.getTime() + plan.weeks * 7 * 864e5);
-    const from = start > first ? start : first;
-    const to = end < last ? end : last;
-    const days = Math.max(0, Math.floor((to.getTime() - from.getTime()) / 864e5) + 1);
-    planned = Math.round((days / 7) * plan.frequencyPerWeek);
-  }
+  const hasPlan = !!d?.plans.some((p) => published(p));
+  const adherence = monthlyAdherence(d?.plans ?? [], d?.logs ?? [], m);
 
   const kgExercises = Array.from(new Set((d?.logs ?? []).filter((l) => l.loadKg !== null).map((l) => l.prescribedId)));
-  const pv = plan ? published(plan) : undefined;
+  const prescribed = prescribedById(d?.plans ?? []);
   const exName = (pid: string) => {
-    const item = pv?.sessions.flatMap((s) => s.items).find((i) => i.id === pid);
-    return item ? itemName(item) : pid;
+    const item = prescribed.get(pid);
+    return item ? itemName(item) : "Exercício removido do treino";
   };
   const ex = exercise || kgExercises[0] || "";
   const loadPoints: Point[] = [];
@@ -130,8 +119,8 @@ function Evolucao() {
           <FeatureGate feature="consolidated_dashboard">
           <Panel className="p-5">
             <h2 className="mb-3 font-semibold">Sessões concluídas no mês</h2>
-            {plan ? <Ratio done={doneDays} total={planned} label="sessões concluídas das previstas pelo treino disponível" /> : <p className="text-theme-muted">Nenhum treino liberado ainda, então não há sessões previstas para comparar.</p>}
-            <p className="mt-3 text-sm text-theme-muted">Sessões previstas: vezes por semana do treino × semanas do mês em que o treino vale. Conta como sessão feita o dia com pelo menos uma série marcada.</p>
+            {hasPlan ? <Ratio done={adherence.done} total={adherence.planned} label="sessões concluídas das previstas pelos treinos disponíveis" /> : <p className="text-theme-muted">Nenhum treino liberado ainda, então não há sessões previstas para comparar.</p>}
+            <p className="mt-3 text-sm text-theme-muted">Sessões previstas: vezes por semana de cada treino × semanas do mês em que ele vale, somando os treinos do aluno. Conta como sessão feita o dia com pelo menos uma série marcada em cada treino.</p>
           </Panel>
           </FeatureGate>
           {dashboardOn && (

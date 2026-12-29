@@ -78,7 +78,7 @@ export default function AlunoPage() {
     <div className="min-h-screen">
       <header className="lr-app-header border-b border-theme-border bg-theme-primary">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
-          <Link href="/" className="text-theme-text"><Logo variant="horizontal" size={30} frame="accent" /></Link>
+          <Link href="/" aria-label="Página inicial" className="text-theme-text"><Logo variant="horizontal" size={30} frame="accent" /></Link>
           <ThemeSelector compact />
         </div>
       </header>

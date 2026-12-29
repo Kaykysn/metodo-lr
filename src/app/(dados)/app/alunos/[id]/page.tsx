@@ -16,7 +16,8 @@ import PractitionerAccessPanel from "@/components/trainee/PractitionerAccessPane
 import { LessonFeedbackView } from "@/components/schedule/LessonFeedback";
 import { Calendar, CreditCard, FileText, Clock, AlertCircle, CheckCircle2, Eye, Plus, Edit, Trash2, Copy, Download, Bell, Mail, Phone, MapPin, User, DollarSign, PiggyBank, RefreshCw, AlertCircle as AlertCircleIcon } from "lucide-react";
 import type { Trainee, TrainingPlan, TeacherPlan, StudentMonthlyPayment, StudentSchedule, ScheduleOccurrence, TeacherPixKey, TeacherAvailability } from "@/lib/domain/types";
-import { STUDIO_TZ, acceptsFeedback, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
+import { missingCents, parseReais, reaisInput } from "@/lib/domain/money";
+import { STUDIO_TZ, acceptsFeedback, OCCURRENCE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, weekStartOf } from "@/lib/domain/schedule";
 
 type PlanTab = "overview" | "schedule" | "payments" | "feedback";
 
@@ -30,7 +31,6 @@ export default function AlunoDetailPage() {
     const tab = new URLSearchParams(window.location.search).get("tab");
     if (tab === "schedule" || tab === "payments" || tab === "feedback") setActivePlanTab(tab);
   }, []);
-  const [showPlanForm, setShowPlanForm] = useState(false);
   const [showAvailabilityForm, setShowAvailabilityForm] = useState(false);
   const [showScheduleForm, setShowScheduleForm] = useState<{ traineeId: string; mode: "create" | "edit"; schedule?: StudentSchedule } | null>(null);
   const [showPaymentForm, setShowPaymentForm] = useState<{ paymentId: string } | null>(null);
@@ -55,16 +55,10 @@ export default function AlunoDetailPage() {
   }, [repo, actor, id, revision]);
 
   const now = useMemo(() => new Date(), []);
-  const allOccurrences = useMemo(() => {
-    return [] as (ScheduleOccurrence & { schedule: StudentSchedule; availability: TeacherAvailability })[];
-  }, []);
 
   const occurrencesData = useAsync(async () => {
     if (!data.data?.studentSchedules?.length) return [];
-    const all = await Promise.all(
-      data.data.studentSchedules.map((s) => repo.listScheduleOccurrences(actor, data.data!.trainee.id))
-    );
-    return all.flat();
+    return repo.listScheduleOccurrences(actor, data.data.trainee.id);
   }, [repo, actor, data.data?.trainee.id, data.data?.studentSchedules]);
 
   const upcomingOccurrences = useMemo(() => {
@@ -209,11 +203,6 @@ export default function AlunoDetailPage() {
                     <div><dt className="text-theme-muted">Vencimento</dt><dd className="font-medium">{trainee.paymentDueDay ? `Dia ${trainee.paymentDueDay}` : "Não definido"}</dd></div>
                     <div><dt className="text-theme-muted">Competência</dt><dd className="font-medium">{trainee.currentCompetence ? formatDateBR(trainee.currentCompetence) : "Não definida"}</dd></div>
                   </dl>
-                  {canCreate("trainee.write") && (
-                    <div className="mt-3 flex gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => setShowPlanForm(true)}>Editar plano do aluno</Button>
-                    </div>
-                  )}
                 </div>
               )}
             </Panel>
@@ -260,11 +249,11 @@ export default function AlunoDetailPage() {
                 />
               )}
               <StudentScheduleList
-                schedules={studentSchedules}
+                schedules={studentSchedules.filter((s) => s.status !== "cancelado")}
                 occurrences={occurrencesData.data ?? []}
                 canWrite={canCreate("trainee.write")}
                 onEdit={(s: StudentSchedule) => setShowScheduleForm({ traineeId: trainee.id, mode: "edit", schedule: s })}
-                onDelete={async (id: string) => { await repo.deleteStudentSchedule(actor, id); bump(); }}
+                onDelete={handleRemoveSchedule}
               />
             </Panel>
 
@@ -383,7 +372,7 @@ export default function AlunoDetailPage() {
                         <div>
                           <p className="font-medium">Competência: {formatDateBR(p.competence)}</p>
                           <p className="text-sm text-theme-muted">Vencimento: {formatDateBR(p.dueDate)} · Valor: {formatCurrency(p.valueCents)}</p>
-                          {p.status === "parcial" && <Badge tone="caution">Parcial: {formatCurrency(p.paidValueCents || 0)}</Badge>}
+                          {p.status === "parcial" && <Badge tone="caution">Pago {formatCurrency(p.paidValueCents || 0)} · faltam {formatCurrency(missingCents(p))}</Badge>}
                         </div>
                       </div>
                       <div className="flex gap-2 sm:ml-auto">
@@ -466,6 +455,12 @@ export default function AlunoDetailPage() {
       </Tabs>
     </div>
   );
+
+  function handleRemoveSchedule(s: StudentSchedule) {
+    if (!confirm(`Remover o horário fixo de ${WEEKDAYS[s.weekday]} às ${s.startTime}? As próximas aulas desse horário saem da agenda. As aulas já dadas e o feedback continuam guardados.`)) return;
+    setErr(null);
+    repo.deleteStudentSchedule(actor, s.id).then(() => bump()).catch((e) => setErr(e.message));
+  }
 
   function handleCancelOccurrence(occurrenceId: string) {
     if (!confirm("Cancelar esta aula? O aluno não perde a aula: ela fica disponível para reposição.")) return;
@@ -561,16 +556,16 @@ function StudentScheduleList({ schedules, occurrences, canWrite, onEdit, onDelet
             </div>
             {canWrite && (
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => onEdit(s)}><Edit className="w-4 h-4" /></Button>
-                <Button variant="danger" size="sm" onClick={() => onDelete(s.id)}><Trash2 className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="sm" aria-label={`Editar horário de ${WEEKDAYS[s.weekday]} às ${s.startTime}`} onClick={() => onEdit(s)}><Edit className="w-4 h-4" /></Button>
+                <Button variant="danger" size="sm" aria-label={`Remover horário de ${WEEKDAYS[s.weekday]} às ${s.startTime}`} onClick={() => onDelete(s)}><Trash2 className="w-4 h-4" /></Button>
               </div>
             )}
           </div>
           <div className="mt-2 ml-10 border-l border-theme-border pl-3 space-y-1">
             {occurrences.filter((o: any) => o.studentScheduleId === s.id).slice(0, 3).map((o: any) => (
               <div key={o.id} className="text-sm text-theme-muted flex items-center gap-2">
-                <span className="w-36">{new Date(o.scheduledAt).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })}</span>
-                <Badge tone={o.status === "realizada" ? "success" : o.status === "cancelada" ? "danger" : o.status === "perdida" ? "danger" : o.status === "reposicao" ? "caution" : "neutral"}>{o.status}</Badge>
+                <span className="w-36">{new Date(o.scheduledAt).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: STUDIO_TZ })}</span>
+                <Badge tone={o.status === "realizada" ? "success" : o.status === "cancelada" ? "danger" : o.status === "perdida" ? "danger" : o.status === "reposicao" ? "caution" : "neutral"}>{OCCURRENCE_LABEL[o.status] ?? o.status}</Badge>
               </div>
             ))}
           </div>
@@ -585,9 +580,6 @@ function ScheduleForm({ mode, traineeId, schedule, teacherPlans, activePlanId, o
   const [form, setForm] = useState({
     teacherPlanId: schedule?.teacherPlanId || activePlanId || "",
     teacherAvailabilityId: schedule?.teacherAvailabilityId || "",
-    weekday: schedule?.weekday ?? 1,
-    startTime: schedule?.startTime || "07:00",
-    durationMin: schedule?.durationMin || 60,
     gymName: schedule?.gymName || "",
     status: schedule?.status || "ativo",
     weekStart: schedule?.weekStart || weekStartOf(new Date()),
@@ -595,16 +587,20 @@ function ScheduleForm({ mode, traineeId, schedule, teacherPlans, activePlanId, o
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const availData = useAsync(() => repo.listTeacherAvailability(actor), [repo, actor]);
+  const availabilities = availData.data ?? [];
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.teacherPlanId || !form.teacherAvailabilityId) return setErr("Selecione o plano e o horário.");
+    const slot = availabilities.find((a) => a.id === form.teacherAvailabilityId);
+    if (!form.teacherPlanId || !slot) return setErr("Selecione o plano e o horário.");
+    const input = { ...form, weekday: slot.weekday, startTime: slot.startTime, durationMin: slot.durationMin, gymName: form.gymName.trim() || slot.gymName || "", weekStart: weekStartOf(form.weekStart || new Date()) };
+    setErr(null);
     setSaving(true);
     try {
       if (mode === "create") {
-        await repo.createStudentSchedule(actor, { ...form, traineeId } as any);
+        await repo.createStudentSchedule(actor, { ...input, traineeId } as any);
       } else {
-        await repo.updateStudentSchedule(actor, schedule!.id, form);
+        await repo.updateStudentSchedule(actor, schedule!.id, input);
       }
       onSaved();
     } catch (e) {
@@ -613,8 +609,6 @@ function ScheduleForm({ mode, traineeId, schedule, teacherPlans, activePlanId, o
       setSaving(false);
     }
   };
-
-  const availabilities = availData.data ?? [];
 
   return (
     <form onSubmit={submit} className="mt-4 p-4 rounded-panel border border-theme-border bg-theme-primary grid gap-4 md:grid-cols-3" noValidate>
@@ -627,31 +621,19 @@ function ScheduleForm({ mode, traineeId, schedule, teacherPlans, activePlanId, o
       <Field label="Horário disponível" htmlFor="sch-avail">
         <select id="sch-avail" className={inputClass} value={form.teacherAvailabilityId} onChange={(e) => setForm({ ...form, teacherAvailabilityId: e.target.value })}>
           <option value="">Selecione</option>
-          {availabilities.filter((a: any) => a.isActive).map((a: any) => <option key={a.id} value={a.id}>{WEEKDAYS_SHORT[a.weekday]} {a.startTime} ({a.durationMin} min, {a.capacity} vaga{a.capacity > 1 ? "s" : ""}){a.gymName ? ` · ${a.gymName}` : ""}</option>)}
+          {availabilities.filter((a) => a.isActive || a.id === schedule?.teacherAvailabilityId).map((a: any) => <option key={a.id} value={a.id}>{WEEKDAYS_SHORT[a.weekday]} {a.startTime} ({a.durationMin} min, {a.capacity} vaga{a.capacity > 1 ? "s" : ""}){a.gymName ? ` · ${a.gymName}` : ""}</option>)}
         </select>
       </Field>
-      <Field label="Dia da semana" htmlFor="sch-wd">
-        <select id="sch-wd" className={inputClass} value={form.weekday} onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}>
-          {WEEKDAYS_SHORT.map((d, i) => <option key={i} value={i}>{d}</option>)}
-        </select>
-      </Field>
-      <Field label="Início" htmlFor="sch-start">
-        <input id="sch-start" type="time" className={inputClass} value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} />
-      </Field>
-      <Field label="Duração (min)" htmlFor="sch-dur">
-        <input id="sch-dur" type="number" className={inputClass} min="10" max="300" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: Number(e.target.value) })} />
-      </Field>
-      <Field label="Academia" htmlFor="sch-gym">
+      <Field label="Academia (opcional)" htmlFor="sch-gym" hint="Em branco, vale a academia do horário.">
         <input id="sch-gym" className={inputClass} value={form.gymName} onChange={(e) => setForm({ ...form, gymName: e.target.value })} />
       </Field>
       <Field label="Status" htmlFor="sch-status">
         <select id="sch-status" className={inputClass} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
           <option value="ativo">Ativo</option>
           <option value="pausado">Pausado</option>
-          <option value="cancelado">Cancelado</option>
         </select>
       </Field>
-      <Field label="Início da vigência (segunda-feira)" htmlFor="sch-week">
+      <Field label="Início da vigência" htmlFor="sch-week" hint="Vale a partir da segunda-feira dessa semana.">
         <input id="sch-week" type="date" className={inputClass} value={form.weekStart} onChange={(e) => setForm({ ...form, weekStart: e.target.value })} />
       </Field>
       <div className="flex gap-2 md:col-span-3">
@@ -720,17 +702,20 @@ function PixKeyForm({ initial, onClose, onSaved }: { initial: any; onClose: () =
 
 function PaymentForm({ payment, onClose, onSaved }: { payment: any; onClose: () => void; onSaved: () => void }) {
   const { repo, actor } = useData();
-  const [form, setForm] = useState({ paidValueCents: payment.valueCents, method: "pix", note: "" });
+  const missing = missingCents(payment);
+  const [form, setForm] = useState({ paid: reaisInput(missingCents(payment)), method: "pix", note: "" });
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.paidValueCents || form.paidValueCents <= 0) return setErr("Informe o valor pago.");
-    if (form.paidValueCents > payment.valueCents) return setErr("Valor pago não pode exceder o valor da mensalidade.");
+    const cents = parseReais(form.paid);
+    if (!cents) return setErr("Informe o valor em reais, por exemplo 320,00.");
+    if (cents > missing) return setErr(`O valor passa do que falta pagar: ${formatCurrency(missing)}.`);
+    setErr(null);
     setSaving(true);
     try {
-      await repo.recordPayment(actor, payment.id, form.paidValueCents, form.method, form.note);
+      await repo.recordPayment(actor, payment.id, cents, form.method, form.note);
       onSaved();
     } catch (e) {
       setErr((e as Error).message);
@@ -740,12 +725,12 @@ function PaymentForm({ payment, onClose, onSaved }: { payment: any; onClose: () 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="pay-title">
       <form onSubmit={submit} className="w-full max-w-md rounded-panel border border-theme-border bg-theme-primary p-6" noValidate>
-        <h2 className="mb-4 text-lg font-bold">Registrar pagamento</h2>
-        <p className="mb-4 text-sm text-theme-muted">Mensalidade de {formatDateBR(payment.competence)} · Vencimento: {formatDateBR(payment.dueDate)} · Total: {formatCurrency(payment.valueCents)}</p>
-        <Field label="Valor pago" htmlFor="pay-value">
-          <input id="pay-value" type="number" className={inputClass} min="1" max={payment.valueCents} step="1" value={form.paidValueCents} onChange={(e) => setForm({ ...form, paidValueCents: Number(e.target.value) })} />
+        <h2 id="pay-title" className="mb-4 text-lg font-bold">Registrar pagamento</h2>
+        <p className="mb-4 text-sm text-theme-muted">Mensalidade de {formatDateBR(payment.competence)} · Vencimento: {formatDateBR(payment.dueDate)} · Total: {formatCurrency(payment.valueCents)}{payment.paidValueCents ? ` · Já pago: ${formatCurrency(payment.paidValueCents)} · Faltam: ${formatCurrency(missing)}` : ""}</p>
+        <Field label="Valor recebido agora (R$)" htmlFor="pay-value" hint="Se for menos que o total, o restante continua pendente.">
+          <input id="pay-value" type="text" inputMode="decimal" autoComplete="off" className={inputClass} value={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.value })} />
         </Field>
         <Field label="Método" htmlFor="pay-method">
           <select id="pay-method" className={inputClass} value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
